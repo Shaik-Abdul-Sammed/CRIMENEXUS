@@ -1108,7 +1108,7 @@ export function EscapeSimulationPage() {
         <div className="space-y-4 animate-in fade-in duration-300">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Card 1: Modus Operandi & Perpetrator Tradecraft */}
-            <Card className="border-amber-500/40 bg-gradient-to-b from-amber-950/20 via-slate-900 to-slate-950 shadow-xl">
+            <Card collapsible className="border-amber-500/40 bg-gradient-to-b from-amber-950/20 via-slate-900 to-slate-950 shadow-xl">
               <CardHeader className="pb-2 border-b border-amber-500/20 bg-amber-950/30">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="h-4 w-4 text-amber-400" />
@@ -1123,7 +1123,7 @@ export function EscapeSimulationPage() {
             </Card>
 
             {/* Card 2: Conventional Policing Failure Points */}
-            <Card className="border-red-500/40 bg-gradient-to-b from-red-950/20 via-slate-900 to-slate-950 shadow-xl">
+            <Card collapsible className="border-red-500/40 bg-gradient-to-b from-red-950/20 via-slate-900 to-slate-950 shadow-xl">
               <CardHeader className="pb-2 border-b border-red-500/20 bg-red-950/30">
                 <div className="flex items-center gap-2">
                   <AlertOctagon className="h-4 w-4 text-red-400" />
@@ -1138,7 +1138,7 @@ export function EscapeSimulationPage() {
             </Card>
 
             {/* Card 3: Future Anticipated Vulnerabilities */}
-            <Card className="border-purple-500/40 bg-gradient-to-b from-purple-950/20 via-slate-900 to-slate-950 shadow-xl">
+            <Card collapsible className="border-purple-500/40 bg-gradient-to-b from-purple-950/20 via-slate-900 to-slate-950 shadow-xl">
               <CardHeader className="pb-2 border-b border-purple-500/20 bg-purple-950/30">
                 <div className="flex items-center gap-2">
                   <Cpu className="h-4 w-4 text-purple-400" />
@@ -1153,12 +1153,12 @@ export function EscapeSimulationPage() {
             </Card>
 
             {/* Card 4: CRIMENEXUS Real-World Encapsulation Solution */}
-            <Card className="border-emerald-500/40 bg-gradient-to-b from-emerald-950/20 via-slate-900 to-slate-950 shadow-xl">
+            <Card collapsible className="border-emerald-500/40 bg-gradient-to-b from-emerald-950/20 via-slate-900 to-slate-950 shadow-xl">
               <CardHeader className="pb-2 border-b border-emerald-500/20 bg-emerald-950/30">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-emerald-400" />
                   <CardTitle className="text-xs font-bold text-emerald-300 uppercase tracking-wide">
-                    4. CRIMENEXUS Real-World Multi-Sensor & Voronoi Solution
+                    4. CRIMENEXUS Real-World Multi-Sensor &amp; Voronoi Solution
                   </CardTitle>
                 </div>
               </CardHeader>
@@ -1234,7 +1234,7 @@ export function EscapeSimulationPage() {
       {/* Split Screen: Left Side = Criminal Action, Right Side = CRIMENEXUS Countermeasure */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Left Side: Criminal Action */}
-        <Card className="border-red-500/30 bg-gradient-to-b from-red-950/20 via-slate-900 to-slate-950 shadow-xl overflow-hidden">
+        <Card collapsible className="border-red-500/30 bg-gradient-to-b from-red-950/20 via-slate-900 to-slate-950 shadow-xl overflow-hidden">
           <CardHeader className="pb-3 border-b border-red-500/20 bg-red-950/30">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -1332,7 +1332,7 @@ export function EscapeSimulationPage() {
         </Card>
 
         {/* Right Side: CRIMENEXUS Countermeasure */}
-        <Card className="border-emerald-500/30 bg-gradient-to-b from-emerald-950/20 via-slate-900 to-slate-950 shadow-xl overflow-hidden">
+        <Card collapsible className="border-emerald-500/30 bg-gradient-to-b from-emerald-950/20 via-slate-900 to-slate-950 shadow-xl overflow-hidden">
           <CardHeader className="pb-3 border-b border-emerald-500/20 bg-emerald-950/30">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">

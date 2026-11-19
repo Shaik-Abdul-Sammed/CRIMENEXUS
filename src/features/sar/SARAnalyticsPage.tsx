@@ -133,6 +133,9 @@ export const SARAnalyticsPage: React.FC = () => {
   const [transmittingED, setTransmittingED] = useState<boolean>(false);
   const [tableSearch, setTableSearch] = useState<string>('');
   const [riskFilter, setRiskFilter] = useState<'ALL' | 'CRITICAL' | 'HIGH'>('ALL');
+  const [isAnomaliesCollapsed, setIsAnomaliesCollapsed] = useState<boolean>(false);
+  const [isReferralCollapsed, setIsReferralCollapsed] = useState<boolean>(false);
+  const [isHistoricalCollapsed, setIsHistoricalCollapsed] = useState<boolean>(false);
 
   // Custom Ingestion Form State
   const [customEntity, setCustomEntity] = useState<string>('');
@@ -567,81 +570,103 @@ ${(activeAnalysis?.anomalies || [])
             <div className="flex items-center gap-2">
               <Layers className="w-5 h-5 text-emerald-400" />
               <h3 className="font-semibold text-foreground text-base">
-                Identified Financial Laundering Anomalies & Smurfing Patterns
+                Identified Financial Laundering Anomalies &amp; Smurfing Patterns
               </h3>
             </div>
-            <span className="text-xs font-mono text-emerald-400 px-2 py-0.5 rounded bg-emerald-950/50 border border-emerald-500/30">
-              {activeAnalysis?.anomalies.length || 0} Triggers Flagged
-            </span>
-          </div>
-
-          <div className="space-y-3 min-w-0 flex-1">
-            {activeAnalysis?.anomalies.map((anom, idx) => (
-              <div
-                key={idx}
-                className="p-3.5 rounded-lg border border-amber-500/30 bg-amber-500/5 text-xs min-w-0 space-y-1.5 hover:bg-amber-500/10 transition-colors"
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-mono text-emerald-400 px-2 py-0.5 rounded bg-emerald-950/50 border border-emerald-500/30">
+                {activeAnalysis?.anomalies.length || 0} Triggers Flagged
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsAnomaliesCollapsed(!isAnomaliesCollapsed)}
+                className="text-xs text-muted-foreground hover:text-white px-2 py-0.5 rounded hover:bg-slate-800 transition-colors font-mono"
+                title={isAnomaliesCollapsed ? 'Expand Anomalies' : 'Minimize Anomalies'}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono font-bold text-foreground">{anom.tx_id}</span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 whitespace-nowrap">
-                      {anom.type.replace(/_/g, ' ')}
-                    </span>
-                  </div>
-                  <span className="font-mono font-bold text-foreground">
-                    ₹{anom.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                  </span>
-                </div>
-                <div className="text-muted-foreground break-words">{anom.description}</div>
-              </div>
-            ))}
+                {isAnomaliesCollapsed ? '▼ Expand' : '▲ Minimize'}
+              </button>
+            </div>
           </div>
 
-          <div className="mt-5 p-4 rounded-lg bg-background/60 border border-border text-xs min-w-0">
-            <div className="font-semibold text-foreground mb-1 flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-emerald-400" />
-              <span>PMLA Legal Grounds Formulation:</span>
-            </div>
-            <p className="text-muted-foreground leading-relaxed break-words">
-              {activeAnalysis?.pmla_statutory_basis}
-            </p>
-          </div>
+          {!isAnomaliesCollapsed && (
+            <>
+              <div className="space-y-3 min-w-0 flex-1">
+                {activeAnalysis?.anomalies.map((anom, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3.5 rounded-lg border border-amber-500/30 bg-amber-500/5 text-xs min-w-0 space-y-1.5 hover:bg-amber-500/10 transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-bold text-foreground">{anom.tx_id}</span>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 whitespace-nowrap">
+                          {anom.type.replace(/_/g, ' ')}
+                        </span>
+                      </div>
+                      <span className="font-mono font-bold text-foreground">
+                        ₹{anom.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                    <div className="text-muted-foreground break-words">{anom.description}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-5 p-4 rounded-lg bg-background/60 border border-border text-xs min-w-0">
+                <div className="font-semibold text-foreground mb-1 flex items-center gap-1.5">
+                  <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                  <span>PMLA Legal Grounds Formulation:</span>
+                </div>
+                <p className="text-muted-foreground leading-relaxed break-words">
+                  {activeAnalysis?.pmla_statutory_basis}
+                </p>
+              </div>
+            </>
+          )}
         </div>
 
         {/* FIU-IND Submission Box */}
         <div className="p-5 bg-card border border-border rounded-xl min-w-0 flex flex-col justify-between space-y-4">
           <div className="space-y-3">
-            <h3 className="font-semibold text-foreground text-base border-b border-border/40 pb-3 flex items-center gap-2">
-              <FileCheck2 className="h-5 w-5 text-emerald-400" />
-              <span>Enforcement Referral Action</span>
-            </h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Direct generation of certified Suspicious Transaction Report (STR) Form-A for submission to the Director, Financial Intelligence Unit-India (FIU-IND) and Enforcement Directorate (ED).
-            </p>
-
-            <div className="space-y-2.5 text-xs">
-              <div className="p-3 rounded-lg border border-border bg-background/50 space-y-0.5">
-                <span className="text-[10px] text-muted-foreground uppercase font-mono block">Target Subject:</span>
-                <div className="font-semibold text-foreground truncate" title={activeAnalysis?.entity_name}>
-                  {activeAnalysis?.entity_name || 'Sharma Shell Impex Private Limited'}
-                </div>
-                <span className="text-[10px] font-mono text-sky-400 block">{activeAnalysis?.suspect_id}</span>
-              </div>
-
-              <div className="p-3 rounded-lg border border-border bg-background/50 space-y-0.5">
-                <span className="text-[10px] text-muted-foreground uppercase font-mono block">Primary Banking Node:</span>
-                <div className="font-semibold text-foreground truncate">
-                  {PRESET_SCENARIOS[activeScenarioIdx]?.primary_bank || 'State Bank of India'}
-                </div>
-              </div>
-
-              <div className="p-3 rounded-lg border border-border bg-background/50 space-y-0.5">
-                <span className="text-[10px] text-muted-foreground uppercase font-mono block">Agency Recipient:</span>
-                <div className="font-semibold text-foreground">
-                  FIU-IND / Directorate of Enforcement (PMLA)
-                </div>
-              </div>
+            <div className="flex items-center justify-between border-b border-border/40 pb-3">
+              <h3 className="font-semibold text-foreground text-base flex items-center gap-2">
+                <FileCheck2 className="h-5 w-5 text-emerald-400" />
+                <span>Enforcement Referral Action</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsReferralCollapsed(!isReferralCollapsed)}
+                className="text-xs text-muted-foreground hover:text-white px-2 py-0.5 rounded hover:bg-slate-800 transition-colors font-mono"
+                title={isReferralCollapsed ? 'Expand Referral Action' : 'Minimize Referral Action'}
+              >
+                {isReferralCollapsed ? '▼ Expand' : '▲ Minimize'}
+              </button>
             </div>
+            {!isReferralCollapsed && (
+              <>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Direct generation of certified Suspicious Transaction Report (STR) Form-A for submission to the Director, Financial Intelligence Unit-India (FIU-IND) and Enforcement Directorate (ED).
+                </p>
+
+                <div className="space-y-2.5 text-xs">
+                  <div className="p-3 rounded-lg border border-border bg-background/50 space-y-0.5">
+                    <span className="text-[10px] text-muted-foreground uppercase font-mono block">Target Subject:</span>
+                    <div className="font-semibold text-foreground truncate" title={activeAnalysis?.entity_name}>
+                      {activeAnalysis?.entity_name || 'Sharma Shell Impex Private Limited'}
+                    </div>
+                    <span className="text-[10px] font-mono text-sky-400 block">{activeAnalysis?.suspect_id}</span>
+                  </div>
+
+                  <div className="p-3 rounded-lg border border-border bg-background/50 space-y-0.5">
+                    <span className="text-[10px] text-muted-foreground uppercase font-mono block">Agency Recipient:</span>
+                    <div className="font-semibold text-foreground">
+                      FIU-IND / Directorate of Enforcement
+                    </div>
+                    <span className="text-[10px] text-muted-foreground font-mono block">Statutory PMLA 2002 Mandate</span>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
           <div className="space-y-2 pt-2 border-t border-border/40">
@@ -709,10 +734,20 @@ ${(activeAnalysis?.anomalies || [])
                 className="h-8 pl-8 pr-3 rounded-lg bg-background border border-border text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500 w-48"
               />
             </div>
+
+            <button
+              type="button"
+              onClick={() => setIsHistoricalCollapsed(!isHistoricalCollapsed)}
+              className="text-xs text-muted-foreground hover:text-white px-2 py-1 rounded hover:bg-slate-800 transition-colors font-mono ml-1"
+              title={isHistoricalCollapsed ? 'Expand Case Roster' : 'Minimize Case Roster'}
+            >
+              {isHistoricalCollapsed ? '▼ Expand' : '▲ Minimize'}
+            </button>
           </div>
         </div>
 
-        <div className="overflow-x-auto w-full">
+        {!isHistoricalCollapsed && (
+          <div className="overflow-x-auto w-full">
           <table className="w-full text-left text-xs min-w-[750px]">
             <thead className="bg-muted/40 text-muted-foreground uppercase text-[10px] tracking-wider border-b border-border">
               <tr>
@@ -789,6 +824,7 @@ ${(activeAnalysis?.anomalies || [])
             </tbody>
           </table>
         </div>
+        )}
       </div>
 
       {/* PMLA Form-A STR Packet Modal */}

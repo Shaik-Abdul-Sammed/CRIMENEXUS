@@ -718,7 +718,7 @@ export function DashboardPage() {
         {/* Left 2 Cols: AI Insights & Charts */}
         <div className="lg:col-span-2 space-y-6">
           {/* AI Findings Highlight */}
-          <Card className="border-primary/30 bg-gradient-to-br from-card via-card to-primary/5">
+          <Card collapsible className="border-primary/30 bg-gradient-to-br from-card via-card to-primary/5">
             <CardHeader className="flex flex-row items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-primary" />
@@ -807,7 +807,7 @@ export function DashboardPage() {
 
           {/* Charts Row */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Card>
+            <Card collapsible>
               <CardHeader>
                 <CardTitle className="text-sm">{t('dashboard.entityDistribution')}</CardTitle>
               </CardHeader>
@@ -835,7 +835,7 @@ export function DashboardPage() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card collapsible>
               <CardHeader>
                 <CardTitle className="text-sm">{t('dashboard.relationshipBreakdown')}</CardTitle>
               </CardHeader>

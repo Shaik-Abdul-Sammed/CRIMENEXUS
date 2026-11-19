@@ -140,6 +140,10 @@ export function GuardianTracePage() {
   const [isPredictionsCollapsed, setIsPredictionsCollapsed] = useState<boolean>(false);
   const [isSquadsCollapsed, setIsSquadsCollapsed] = useState<boolean>(false);
   const [isChokepointsCollapsed, setIsChokepointsCollapsed] = useState<boolean>(false);
+  const [isSightingsCollapsed, setIsSightingsCollapsed] = useState<boolean>(false);
+  const [isMapCollapsed, setIsMapCollapsed] = useState<boolean>(false);
+  const [isLegendCollapsed, setIsLegendCollapsed] = useState<boolean>(false);
+  const [isTimelineCollapsed, setIsTimelineCollapsed] = useState<boolean>(false);
 
   // Realistic CCTV Live Camera Intercept Simulation Overlay
   const [showLiveCctvOverlay, setShowLiveCctvOverlay] = useState<boolean>(true);
@@ -1362,34 +1366,55 @@ export function GuardianTracePage() {
                   <span className="h-2 w-2 rounded-full bg-emerald-500" />
                   NDLS Prediction (87%)
                 </span>
+                <button
+                  type="button"
+                  onClick={() => setIsMapCollapsed(!isMapCollapsed)}
+                  className="text-slate-400 hover:text-white px-1.5 py-0.5 rounded hover:bg-slate-800 transition-colors ml-1"
+                  title={isMapCollapsed ? 'Expand Map Canvas' : 'Minimize Map Canvas'}
+                >
+                  {isMapCollapsed ? '▼ Expand' : '▲ Minimize'}
+                </button>
               </div>
             </div>
 
             {/* Map Container (Compact Tactical Height) */}
+            {!isMapCollapsed && (
             <div className="h-[380px] sm:h-[420px] lg:h-[450px] w-full relative">
               <div ref={mapContainerRef} className="w-full h-full tactical-dark-map" />
 
               {/* Map Overlay Legend */}
-              <div className="absolute top-3 left-3 z-10 p-2.5 rounded-xl bg-slate-950/90 border border-slate-700/80 text-[10px] space-y-1 font-mono text-slate-300 shadow-2xl backdrop-blur-md">
-                <div className="font-bold text-white uppercase text-[9px] border-b border-slate-700 pb-1">
-                  Guardian Trace Geospatial Legend
+              <div className="absolute top-3 left-3 z-10 p-2.5 rounded-xl bg-slate-950/90 border border-slate-700/80 text-[10px] space-y-1 font-mono text-slate-300 shadow-2xl backdrop-blur-md transition-all">
+                <div className="font-bold text-white uppercase text-[9px] border-b border-slate-700 pb-1 flex items-center justify-between gap-3">
+                  <span>Guardian Trace Geospatial Legend</span>
+                  <button
+                    type="button"
+                    onClick={() => setIsLegendCollapsed(!isLegendCollapsed)}
+                    className="text-slate-400 hover:text-white px-1 rounded hover:bg-slate-800 text-[9px]"
+                    title={isLegendCollapsed ? 'Expand Legend' : 'Minimize Legend'}
+                  >
+                    {isLegendCollapsed ? '▼ Expand' : '▲ Minimize'}
+                  </button>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-red-600 inline-block animate-ping" />
-                  <span>Red: Last Seen / Origin Metro Exit</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400 inline-block" />
-                  <span>Yellow: 12 Sensor Sightings (IMEI, WiFi, UPI)</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-4 h-0.5 bg-cyan-400 inline-block" />
-                  <span>Cyan Dashed: Fused Movement Trajectory</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 inline-block animate-pulse" />
-                  <span>Green: Top-3 AI Predicted Locations</span>
-                </div>
+                {!isLegendCollapsed && (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <span className="h-2.5 w-2.5 rounded-full bg-red-600 inline-block animate-ping" />
+                      <span>Red: Last Seen / Origin Metro Exit</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="h-2.5 w-2.5 rounded-full bg-amber-400 inline-block" />
+                      <span>Yellow: 12 Sensor Sightings (IMEI, WiFi, UPI)</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="w-4 h-0.5 bg-cyan-400 inline-block" />
+                      <span>Cyan Dashed: Fused Movement Trajectory</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 inline-block animate-pulse" />
+                      <span>Green: Top-3 AI Predicted Locations</span>
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Realistic CCTV Live Optical Face Match Simulation Overlay */}
@@ -1438,6 +1463,7 @@ export function GuardianTracePage() {
                 <span>PCR Intercept Vector Locked: ~4 mins ETA</span>
               </div>
             </div>
+            )}
 
             {/* Bottom Horizontal Timeline Slider */}
             <div className="p-3 bg-slate-900 border-t border-border/80 space-y-2">
@@ -1474,28 +1500,40 @@ export function GuardianTracePage() {
                   >
                     <RotateCcw className="h-3 w-3" />
                   </Button>
+                  <button
+                    type="button"
+                    onClick={() => setIsTimelineCollapsed(!isTimelineCollapsed)}
+                    className="text-slate-400 hover:text-white px-1.5 py-0.5 rounded hover:bg-slate-800 transition-colors text-[10px] ml-1"
+                    title={isTimelineCollapsed ? 'Expand Timeline' : 'Minimize Timeline'}
+                  >
+                    {isTimelineCollapsed ? '▼ Expand' : '▲ Minimize'}
+                  </button>
                 </div>
               </div>
 
-              <input
-                type="range"
-                min="0"
-                max="18"
-                step="1"
-                aria-label="Investigation Timeline Scrubber"
-                value={timelineHour}
-                onChange={(e) => {
-                  setTimelineHour(parseInt(e.target.value, 10));
-                }}
-                className="w-full accent-primary h-2 bg-slate-800 rounded-lg cursor-pointer"
-              />
+              {!isTimelineCollapsed && (
+                <>
+                  <input
+                    type="range"
+                    min="0"
+                    max="18"
+                    step="1"
+                    aria-label="Investigation Timeline Scrubber"
+                    value={timelineHour}
+                    onChange={(e) => {
+                      setTimelineHour(parseInt(e.target.value, 10));
+                    }}
+                    className="w-full accent-primary h-2 bg-slate-800 rounded-lg cursor-pointer"
+                  />
 
-              <div className="flex justify-between text-[10px] font-mono text-slate-400 pt-0.5">
-                <span>0h: Metro Exit (3:30 PM)</span>
-                <span>6h: CP WiFi & UPI</span>
-                <span>12h: Paharganj BLE</span>
-                <span>18h: NDLS Intercept (9:30 AM)</span>
-              </div>
+                  <div className="flex justify-between text-[10px] font-mono text-slate-400 pt-0.5">
+                    <span>0h: Metro Exit (3:30 PM)</span>
+                    <span>6h: CP WiFi &amp; UPI</span>
+                    <span>12h: Paharganj BLE</span>
+                    <span>18h: NDLS Intercept (9:30 AM)</span>
+                  </div>
+                </>
+              )}
             </div>
           </Card>
         </div>
@@ -1656,8 +1694,19 @@ export function GuardianTracePage() {
                   Multimodal Sighting &amp; Digital Exhaust Stream ({filteredSightings.length}/{sightings.length} Events)
                 </CardTitle>
               </div>
-              <span className="text-[10px] font-mono text-emerald-400 font-bold">100% WORM Verified</span>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-mono text-emerald-400 font-bold hidden sm:inline">100% WORM Verified</span>
+                <button
+                  type="button"
+                  onClick={() => setIsSightingsCollapsed(!isSightingsCollapsed)}
+                  className="text-xs text-slate-400 hover:text-white font-mono"
+                  title={isSightingsCollapsed ? 'Expand Sightings' : 'Collapse Sightings'}
+                >
+                  {isSightingsCollapsed ? '▼ Expand' : '▲ Minimize'}
+                </button>
+              </div>
             </CardHeader>
+            {!isSightingsCollapsed && (
             <CardContent className="p-3 space-y-2.5">
               {/* Sensor Filter Pills */}
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-[10px] font-mono">
@@ -1721,6 +1770,7 @@ export function GuardianTracePage() {
                 ))}
               </div>
             </CardContent>
+            )}
           </Card>
 
           {/* Ground Search & Rescue Squads Live Grid */}
@@ -1732,8 +1782,19 @@ export function GuardianTracePage() {
                   SAR Ground Squads Live Roster (3 Units)
                 </CardTitle>
               </div>
-              <span className="text-[10px] font-mono text-muted-foreground">Tactical Net VHF</span>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-mono text-muted-foreground hidden sm:inline">Tactical Net VHF</span>
+                <button
+                  type="button"
+                  onClick={() => setIsSquadsCollapsed(!isSquadsCollapsed)}
+                  className="text-xs text-slate-400 hover:text-white font-mono"
+                  title={isSquadsCollapsed ? 'Expand Squads Roster' : 'Collapse Squads Roster'}
+                >
+                  {isSquadsCollapsed ? '▼ Expand' : '▲ Minimize'}
+                </button>
+              </div>
             </CardHeader>
+            {!isSquadsCollapsed && (
             <CardContent className="p-3 space-y-2">
               {rescueSquads.map((sq) => (
                 <div
@@ -1785,6 +1846,7 @@ export function GuardianTracePage() {
                 </div>
               ))}
             </CardContent>
+            )}
           </Card>
 
           {/* Transit Intercept Chokepoints Grid */}
@@ -1796,8 +1858,19 @@ export function GuardianTracePage() {
                   Transit Intercept Chokepoints (4 Portals)
                 </CardTitle>
               </div>
-              <span className="text-[10px] font-mono text-amber-400 font-bold">Containment Grid</span>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-mono text-amber-400 font-bold hidden sm:inline">Containment Grid</span>
+                <button
+                  type="button"
+                  onClick={() => setIsChokepointsCollapsed(!isChokepointsCollapsed)}
+                  className="text-xs text-slate-400 hover:text-white font-mono"
+                  title={isChokepointsCollapsed ? 'Expand Chokepoints' : 'Collapse Chokepoints'}
+                >
+                  {isChokepointsCollapsed ? '▼ Expand' : '▲ Minimize'}
+                </button>
+              </div>
             </CardHeader>
+            {!isChokepointsCollapsed && (
             <CardContent className="p-3 space-y-2">
               {chokepoints.map((ck) => (
                 <div
@@ -1827,6 +1900,7 @@ export function GuardianTracePage() {
                 </div>
               ))}
             </CardContent>
+            )}
           </Card>
 
           {/* 4 Core Operational Action Buttons */}

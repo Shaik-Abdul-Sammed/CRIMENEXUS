@@ -321,7 +321,7 @@ LOCATION AT SCAN : KM 84 Marker near Jewar / Aligarh Outer (Speed: 92 km/h)
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column (6 Cols): Live Optical Passenger Capture vs Aadhaar Digital Card Photo */}
         <div className="lg:col-span-6 space-y-4">
-          <Card className="border-sky-500/30 bg-card/90 overflow-hidden shadow-xl">
+          <Card collapsible className="border-sky-500/30 bg-card/90 overflow-hidden shadow-xl">
             <CardHeader className="p-4 border-b border-border/60 bg-muted/30">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-xs font-black uppercase tracking-wider text-foreground flex items-center gap-2">
