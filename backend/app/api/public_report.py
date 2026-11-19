@@ -743,3 +743,97 @@ def verify_satellite_locus(
         "sha256_seal": hashlib.sha256(f"{latitude}_{longitude}_{crime_type}".encode()).hexdigest(),
         "layers": res.get("layers", {})
     }
+
+
+# ==============================================================================
+# CITIZEN CRUD: Supplemental Update & Voluntary Withdrawal (Sec 173 BNSS)
+# ==============================================================================
+
+class CitizenReportUpdateRequest(BaseModel):
+    description: Optional[str] = None
+    crime_type: Optional[str] = None
+    location_name: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    reporter_phone: Optional[str] = None
+    reporter_name: Optional[str] = None
+
+
+@router.put("/public/report/{report_number}/update", summary="Citizen Updates Supplemental Complaint Facts")
+def update_citizen_report(
+    report_number: str,
+    payload: CitizenReportUpdateRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    Allows complainant to submit supplemental statements, update incident details, or correct locus.
+    """
+    report = db.query(PublicCrimeReport).filter(PublicCrimeReport.report_number == report_number.strip()).first()
+    if not report:
+        raise HTTPException(status_code=404, detail=f"Report '{report_number}' not found.")
+
+    if report.status in ["CONVERTED", "ACTION_TAKEN"]:
+        # When already converted to FIR, append supplementary statement under Sec 173(8) BNSS
+        if payload.description:
+            report.description += f"\n\n[SUPPLEMENTARY STATEMENT BY COMPLAINANT - {datetime.datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S UTC')}]:\n{payload.description}"
+    else:
+        if payload.description:
+            report.description = payload.description
+        if payload.crime_type:
+            report.crime_type = payload.crime_type
+        if payload.location_name:
+            report.location_name = payload.location_name
+        if payload.latitude is not None:
+            report.latitude = payload.latitude
+        if payload.longitude is not None:
+            report.longitude = payload.longitude
+        if payload.reporter_phone:
+            report.reporter_phone = payload.reporter_phone
+        if payload.reporter_name:
+            report.reporter_name = payload.reporter_name
+
+    db.commit()
+    db.refresh(report)
+
+    return {
+        "status": "SUCCESS",
+        "message": f"Report {report.report_number} successfully updated.",
+        "report_number": report.report_number,
+        "crime_type": report.crime_type,
+        "location_name": report.location_name,
+        "description": report.description
+    }
+
+
+class CitizenReportWithdrawRequest(BaseModel):
+    reason: Optional[str] = "Complainant personal withdrawal under Section 173 BNSS"
+
+
+@router.delete("/public/report/{report_number}/withdraw", summary="Citizen Withdraws Crime Complaint")
+def withdraw_citizen_report(
+    report_number: str,
+    payload: Optional[CitizenReportWithdrawRequest] = None,
+    db: Session = Depends(get_db)
+):
+    """
+    Allows a citizen to withdraw their complaint or mark it as amicably settled.
+    """
+    report = db.query(PublicCrimeReport).filter(PublicCrimeReport.report_number == report_number.strip()).first()
+    if not report:
+        raise HTTPException(status_code=404, detail=f"Report '{report_number}' not found.")
+
+    withdrawal_reason = payload.reason if payload and payload.reason else "Complainant personal withdrawal under Section 173 BNSS"
+    report.status = "WITHDRAWN_BY_CITIZEN"
+    report.rejection_reason = f"WITHDRAWN BY COMPLAINANT: {withdrawal_reason}"
+    report.reviewed_at = datetime.datetime.utcnow()
+    report.reviewed_by_officer = "System • Complainant Action"
+
+    db.commit()
+    db.refresh(report)
+
+    return {
+        "status": "WITHDRAWN",
+        "message": f"Complaint {report.report_number} has been recorded as withdrawn.",
+        "report_number": report.report_number,
+        "reason": withdrawal_reason
+    }
