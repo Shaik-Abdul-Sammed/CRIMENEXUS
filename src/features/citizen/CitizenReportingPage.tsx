@@ -1065,7 +1065,7 @@ State Police Intelligence Network • Citizen Sentinel Sovereign Gateway
           applyLocationSuccess(lat, lng, 'Device High-Accuracy GPS', pos.coords.accuracy);
         },
         (highAccErr) => {
-          console.warn('High-accuracy GPS unavailable or timed out, trying network triangulation:', highAccErr.message);
+          console.debug('High-accuracy GPS unavailable or timed out, trying network triangulation:', highAccErr.message);
           // Tier 2: Network / Wi-Fi Triangulation (enableHighAccuracy: false)
           navigator.geolocation.getCurrentPosition(
             (netPos) => {
@@ -1074,7 +1074,7 @@ State Police Intelligence Network • Citizen Sentinel Sovereign Gateway
               applyLocationSuccess(lat, lng, 'Network / Wi-Fi Triangulation', netPos.coords.accuracy);
             },
             async (netErr) => {
-              console.warn('Network triangulation failed, querying regional IP gateway:', netErr.message);
+              console.debug('Network triangulation failed, querying regional IP gateway:', netErr.message);
               // Tier 3: IP Geolocation Fallback
               try {
                 const ipRes = await fetch('https://ipwho.is/');
@@ -1088,7 +1088,7 @@ State Police Intelligence Network • Citizen Sentinel Sovereign Gateway
                   }
                 }
               } catch (ipErr) {
-                console.warn('IP fallback unavailable:', ipErr);
+                console.debug('IP fallback unavailable:', ipErr);
               }
 
               setIsLocating(false);

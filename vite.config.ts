@@ -35,6 +35,7 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: path.resolve(rootDir, isLite ? 'dist-lite' : 'dist'),
       emptyOutDir: true,
+      sourcemap: true,
       chunkSizeWarningLimit: 1600,
       rollupOptions: {
         onwarn(warning, defaultHandler) {

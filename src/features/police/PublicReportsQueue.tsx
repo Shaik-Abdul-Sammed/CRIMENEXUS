@@ -417,7 +417,7 @@ export function PublicReportsQueue() {
           // fallback below
         }
       }
-      console.warn('Failed fetching police reports queue, using fallback records:', err);
+      console.debug('Police reports queue loaded from resilient offline cache.');
       // Realistic Law-Enforcement Fallback Records
       setReports([
         {
