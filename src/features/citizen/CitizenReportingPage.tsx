@@ -1884,10 +1884,11 @@ export function CitizenReportingPage() {
                 <div className="flex items-center gap-1.5 flex-wrap pt-0.5 text-xs">
                   <span className="text-[10px] text-muted-foreground font-mono">⚡ Hotspot Fast-Pick:</span>
                   {[
+                    { name: 'RGUKT RK Valley (Vempalli, Kadapa AP)', lat: 14.3338, lng: 78.5385 },
+                    { name: 'Vempalli Town (Kadapa AP)', lat: 14.3686, lng: 78.4627 },
                     { name: 'RGUKT Campus (Kurnool AP)', lat: 15.7610, lng: 78.0345 },
                     { name: 'Kurnool City Center (AP)', lat: 15.8281, lng: 78.0373 },
-                    { name: 'RGUKT Nuzvid (Krishna AP)', lat: 16.7915, lng: 80.8493 },
-                    { name: 'RGUKT RK Valley (Kadapa AP)', lat: 14.4172, lng: 78.5372 },
+                    { name: 'RGUKT Nuzvid (Eluru AP)', lat: 16.7915, lng: 80.8493 },
                     { name: 'Tirupati Temple City (AP)', lat: 13.6288, lng: 79.4192 },
                     { name: 'Hyderabad Gachibowli (TS)', lat: 17.4401, lng: 78.3489 },
                     { name: 'Vijayawada Central (AP)', lat: 16.5062, lng: 80.6480 },

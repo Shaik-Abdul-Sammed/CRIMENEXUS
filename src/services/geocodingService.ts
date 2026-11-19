@@ -41,6 +41,10 @@ export const INDIAN_LOCATIONS_GAZETTEER: Array<{
   stateCode: string;
 }> = [
   // Andhra Pradesh
+  { name: 'RGUKT RK Valley', fullName: 'RGUKT RK Valley, Idupulapaya, near Vempalli, YSR Kadapa District, Andhra Pradesh', keywords: ['rgukt rk valley', 'rk valley', 'idupulapaya', 'vempalli', 'rgukt idupulapaya', 'rk valley vempalli', 'iiit idupulapaya', 'iiit rk valley'], lat: 14.3338, lon: 78.5385, district: 'YSR Kadapa', state: 'Andhra Pradesh', stateCode: 'AP' },
+  { name: 'Vempalli', fullName: 'Vempalli Mandal, YSR Kadapa District, Andhra Pradesh', keywords: ['vempalli', 'vempalle', 'papagni'], lat: 14.3686, lon: 78.4627, district: 'YSR Kadapa', state: 'Andhra Pradesh', stateCode: 'AP' },
+  { name: 'RGUKT Kurnool', fullName: 'RGUKT Campus, Jagannathagattu, Kurnool District, Andhra Pradesh', keywords: ['rgukt kurnool', 'iiit kurnool', 'jagannathagattu'], lat: 15.7610, lon: 78.0345, district: 'Kurnool', state: 'Andhra Pradesh', stateCode: 'AP' },
+  { name: 'RGUKT Nuzvid', fullName: 'RGUKT Nuzvid Campus, Eluru District, Andhra Pradesh', keywords: ['rgukt nuzvid', 'nuzvid iiit'], lat: 16.7915, lon: 80.8493, district: 'Eluru', state: 'Andhra Pradesh', stateCode: 'AP' },
   { name: 'Kurnool', fullName: 'Kurnool City, Andhra Pradesh', keywords: ['kurnool', 'knl', 'kondareddy buruju', 'kurnoolu'], lat: 15.8281, lon: 78.0373, district: 'Kurnool', state: 'Andhra Pradesh', stateCode: 'AP' },
   { name: 'Tirupati', fullName: 'Tirupati Temple City, Andhra Pradesh', keywords: ['tirupati', 'tpt', 'alipiri', 'tirumala', 'chandragiri'], lat: 13.6288, lon: 79.4192, district: 'Tirupati', state: 'Andhra Pradesh', stateCode: 'AP' },
   { name: 'Vijayawada', fullName: 'Vijayawada, Krishna District, Andhra Pradesh', keywords: ['vijayawada', 'bezawada', 'bza', 'kanaka durga'], lat: 16.5062, lon: 80.6480, district: 'NTR Vijayawada', state: 'Andhra Pradesh', stateCode: 'AP' },
@@ -109,6 +113,9 @@ export const INDIAN_LOCATIONS_GAZETTEER: Array<{
 // ==============================================================================
 export const PAN_INDIA_POLICE_STATIONS: PoliceStationInfo[] = [
   // Andhra Pradesh
+  { name: 'Vempalli Police Station (RGUKT RK Valley Campus Jurisdiction)', shortName: 'Vempalli PS (RK Valley)', lat: 14.3686, lon: 78.4627, district: 'YSR Kadapa (AP)', callsign: 'AP-KDP-03' },
+  { name: 'Kurnool Rural Police Station (RGUKT Kurnool Campus Jurisdiction)', shortName: 'Kurnool Rural PS (RGUKT)', lat: 15.7610, lon: 78.0345, district: 'Kurnool (AP)', callsign: 'AP-KNL-04' },
+  { name: 'Nuzvid Town Police Station (RGUKT Nuzvid Campus Jurisdiction)', shortName: 'Nuzvid Town PS (RGUKT)', lat: 16.7915, lon: 80.8493, district: 'Eluru (AP)', callsign: 'AP-ELR-01' },
   { name: 'Kurnool I-Town Police Station', shortName: 'Kurnool I-Town PS', lat: 15.8281, lon: 78.0373, district: 'Kurnool (AP)', callsign: 'AP-KNL-01' },
   { name: 'Kurnool District Cyber Crime Police Station', shortName: 'Kurnool Cyber PS', lat: 15.8350, lon: 78.0410, district: 'Kurnool (AP)', callsign: 'AP-KNL-02' },
   { name: 'Kurnool II-Town Police Station', shortName: 'Kurnool II-Town PS', lat: 15.8210, lon: 78.0290, district: 'Kurnool (AP)', callsign: 'AP-KNL-03' },
