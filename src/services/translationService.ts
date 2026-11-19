@@ -215,14 +215,40 @@ export async function translateBatch(
     console.debug('Backend batch translation failed, falling back to sequential:', err);
   }
 
-  // Fallback: translate individually
-  await Promise.all(
-    missingTexts.map(async (txt, i) => {
-      const originalIdx = missingIndices[i];
-      const trans = await translateText(txt, targetLang, sourceLang);
-      results[originalIdx] = trans;
-    })
-  );
+  // Fallback: Joined resilient batch with ||| delimiter (avoids Google 429 rate limit)
+  const CHUNK_SIZE = 12;
+  for (let c = 0; c < missingTexts.length; c += CHUNK_SIZE) {
+    const chunkTexts = missingTexts.slice(c, c + CHUNK_SIZE);
+    const chunkIndices = missingIndices.slice(c, c + CHUNK_SIZE);
+    const joined = chunkTexts.join(' ||| ');
+    try {
+      const translatedJoined = await translateViaGoogleDirect(joined, targetLang, sourceLang);
+      const splitParts = translatedJoined.split(/\s*\|\|\|\s*/);
+      if (splitParts.length === chunkTexts.length) {
+        chunkTexts.forEach((orig, idx) => {
+          const res = splitParts[idx]?.trim() || orig;
+          results[chunkIndices[idx]] = res;
+          setCachedTranslation(orig, targetLang, res);
+        });
+        continue;
+      }
+    } catch (e) {
+      console.debug('Direct joined batch failed, falling back to throttle:', e);
+    }
+
+    // Individual fallback with small batch concurrency
+    for (let i = 0; i < chunkTexts.length; i++) {
+      const orig = chunkTexts[i];
+      const origIdx = chunkIndices[i];
+      try {
+        const trans = await translateText(orig, targetLang, sourceLang);
+        results[origIdx] = trans || orig;
+        if (trans) setCachedTranslation(orig, targetLang, trans);
+      } catch {
+        results[origIdx] = orig;
+      }
+    }
+  }
 
   return results;
 }

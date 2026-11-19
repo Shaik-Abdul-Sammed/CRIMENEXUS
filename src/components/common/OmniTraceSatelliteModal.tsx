@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Globe,
   Layers,
@@ -18,12 +18,124 @@ import {
   ZoomIn,
   Radar,
   FileText,
+  ExternalLink,
+  MapPin,
+  RefreshCw,
 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { sound } from '../../utils/soundEffects';
 import { useToast } from '../ui/Toast';
+
+// Ground locus coordinate resolver for common Indian municipal & transit hubs
+const KNOWN_LOCUS_COORDINATES: Record<string, [number, number]> = {
+  'karol bagh': [28.6517, 77.1895],
+  'connaught place': [28.6315, 77.2167],
+  'rohini': [28.7166, 77.1147],
+  'saket': [28.5244, 77.2066],
+  'noida': [28.5710, 77.3265],
+  'yamuna expressway': [28.1402, 77.5510],
+  'mathura': [27.4924, 77.6737],
+  'chambal': [26.2183, 78.1828],
+  'gwalior': [26.2183, 78.1828],
+  'mumbai': [19.0760, 72.8777],
+  'bkc': [19.0657, 72.8687],
+  'bandra': [19.0596, 72.8295],
+  'colaba': [18.9067, 72.8147],
+  'alibaug': [18.7058, 73.0298],
+  'dharamtar': [18.7058, 73.0298],
+  'bengaluru': [12.9716, 77.5946],
+  'indiranagar': [12.9784, 77.6408],
+  'electronic city': [12.8452, 77.6602],
+  'kolkata': [22.5726, 88.3639],
+  'salt lake': [22.5867, 88.4178],
+  'howrah': [22.5851, 88.3468],
+  'hyderabad': [17.3850, 78.4867],
+  'cyberabad': [17.4435, 78.3772],
+  'gachibowli': [17.4401, 78.3489],
+  'amritsar': [31.6340, 74.8723],
+  'wagah': [31.6042, 74.5734],
+  'attari': [31.6042, 74.5734],
+  'chennai': [13.0827, 80.2707],
+  'gurugram': [28.4595, 77.0266],
+  'cyber city': [28.4950, 77.0895],
+  'ahmedabad': [23.0225, 72.5714],
+  'navrangpura': [23.0365, 72.5611],
+  'kashmere gate': [28.6675, 77.2285],
+  'paharganj': [28.6435, 77.2132],
+  'railway station': [28.6429, 77.2195],
+  'ndls': [28.6429, 77.2195],
+  'lodhi colony': [28.5833, 77.2217],
+  'south extension': [28.5712, 77.2232],
+  'nehru place': [28.5492, 77.2529],
+  'tirupati': [13.6288, 79.4192],
+  'chandigarh': [30.7333, 76.7794],
+  'jaipur': [26.9124, 75.7873],
+  'lucknow': [26.8467, 80.9462],
+  'kanpur': [26.4499, 80.3319],
+  'agra': [27.1767, 78.0081],
+  'varanasi': [25.3176, 82.9739],
+  'patna': [25.5941, 85.1376],
+  'bhopal': [23.2599, 77.4126],
+  'indore': [22.7196, 75.8577],
+  'surat': [21.1702, 72.8311],
+  'vadodara': [22.3072, 73.1812],
+  'pune': [18.5204, 73.8567],
+  'kochi': [9.9312, 76.2673],
+  'thiruvananthapuram': [8.5241, 76.9366],
+  'visakhapatnam': [17.6868, 83.2185],
+  'vijayawada': [16.5062, 80.6480],
+  'bhubaneswar': [20.2961, 85.8245],
+  'guwahati': [26.1445, 91.7362],
+  'goa': [15.4909, 73.8278],
+  'srinagar': [34.0837, 74.7973],
+  'dehradun': [30.3165, 78.0322],
+  'ranchi': [23.3441, 85.3096],
+  'raipur': [21.2514, 81.6296],
+  'shimla': [31.1048, 77.1734],
+  'vikas marg': [28.6328, 77.2400],
+  'janpath': [28.6219, 77.2195],
+  'dwarka': [28.5921, 77.0460],
+  'hauz khas': [28.5494, 77.2001],
+  'lajpat nagar': [28.5677, 77.2433],
+  'chandni chowk': [28.6506, 77.2303],
+};
+
+function resolveLocusCoordinates(name?: string, lat?: number | null, lon?: number | null): [number, number] {
+  let resolvedLat = lat;
+  let resolvedLon = lon;
+
+  // Auto-detect and swap inverted coordinates (e.g. GeoJSON [lon, lat] passed as [lat, lon])
+  // India bounds: Latitude 6°N - 38°N, Longitude 68°E - 98°E
+  if (
+    typeof resolvedLat === 'number' &&
+    typeof resolvedLon === 'number' &&
+    !isNaN(resolvedLat) &&
+    !isNaN(resolvedLon)
+  ) {
+    if (resolvedLat > 60 && resolvedLat < 100 && resolvedLon > 5 && resolvedLon < 40) {
+      const temp = resolvedLat;
+      resolvedLat = resolvedLon;
+      resolvedLon = temp;
+    }
+    if ((resolvedLat !== 0 || resolvedLon !== 0) && resolvedLat >= 6 && resolvedLat <= 38 && resolvedLon >= 68 && resolvedLon <= 98) {
+      return [resolvedLat, resolvedLon];
+    }
+  }
+
+  // Name based lookup from comprehensive Indian municipal & transit database
+  if (name) {
+    const lower = name.toLowerCase();
+    for (const [key, coords] of Object.entries(KNOWN_LOCUS_COORDINATES)) {
+      if (lower.includes(key)) {
+        return coords;
+      }
+    }
+  }
+
+  return [28.6315, 77.2167]; // Default to Connaught Place Central Locus, New Delhi
+}
 
 export interface OmniTraceSatelliteModalProps {
   isOpen: boolean;
@@ -44,8 +156,8 @@ export interface OmniTraceSatelliteModalProps {
 export function OmniTraceSatelliteModal({
   isOpen,
   onClose,
-  latitude = 28.6315,
-  longitude = 77.2167,
+  latitude,
+  longitude,
   locationName = 'Connaught Place Block B / Metro Corridor',
   reportNumber = 'PUB-2026-DEMO',
   timestamp = new Date().toISOString(),
@@ -60,9 +172,24 @@ export function OmniTraceSatelliteModal({
   const [activeBand, setActiveBand] = useState<'OPTICAL' | 'NDVI' | 'VIIRS' | 'RADAR_DEM' | 'SAR'>('OPTICAL');
   const [showCertPreview, setShowCertPreview] = useState<boolean>(false);
   const [zoomLevel, setZoomLevel] = useState<number>(1);
+  const [imageError, setImageError] = useState<boolean>(false);
 
-  const lat = latitude ?? 28.6315;
-  const lon = longitude ?? 77.2167;
+  // Compute resolved ground coordinates for exact orbital framing
+  const [lat, lon] = useMemo(() => {
+    return resolveLocusCoordinates(locationName, latitude, longitude);
+  }, [locationName, latitude, longitude]);
+
+  // Dynamic real-world satellite imagery exported from World Imagery service
+  const realSatelliteUrl = useMemo(() => {
+    // Dynamic bounding box scaled according to zoom level
+    const spanLat = 0.0055 / zoomLevel;
+    const spanLon = 0.0095 / zoomLevel;
+    const minLon = (lon - spanLon).toFixed(6);
+    const minLat = (lat - spanLat).toFixed(6);
+    const maxLon = (lon + spanLon).toFixed(6);
+    const maxLat = (lat + spanLat).toFixed(6);
+    return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=${minLon},${minLat},${maxLon},${maxLat}&bboxSR=4326&imageSR=4326&size=960,540&f=image`;
+  }, [lat, lon, zoomLevel]);
 
   // Band Metadata with Rich Visual Spectral Previews
   const BANDS = [
@@ -73,7 +200,6 @@ export function OmniTraceSatelliteModal({
       color: '#10B981',
       desc: 'High-resolution multispectral imagery confirming physical urban features, building perimeters, and transit portals.',
       bgGradient: 'from-emerald-950/80 via-slate-900 to-slate-950',
-      previewImage: 'https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?w=900&auto=format&fit=crop',
       telemetry: 'Reflectance: 0.18 • Cloud Cover: 3.2% • Sun Zenith: 48.2°',
       bandFilter: 'contrast(115%) saturate(120%)',
     },
@@ -84,9 +210,8 @@ export function OmniTraceSatelliteModal({
       color: '#06B6D4',
       desc: 'Near-Infrared reflection verifying open pedestrian concourses, asphalt roads, and impervious surfaces.',
       bgGradient: 'from-cyan-950/80 via-slate-900 to-slate-950',
-      previewImage: 'https://images.unsplash.com/photo-1508739773434-c26b3d09e071?w=900&auto=format&fit=crop',
       telemetry: 'NDVI Index: 0.22 (Paved Urban) • Soil Adjusted SAVI: 0.14',
-      bandFilter: 'hue-rotate(90deg) contrast(140%) brightness(95%)',
+      bandFilter: 'hue-rotate(95deg) contrast(145%) saturate(160%)',
     },
     {
       id: 'VIIRS',
@@ -95,9 +220,8 @@ export function OmniTraceSatelliteModal({
       color: '#F59E0B',
       desc: 'Nocturnal luminescent radiance measuring streetlamp illumination (142 nW/cm²·sr) matching reported night incident.',
       bgGradient: 'from-amber-950/80 via-slate-900 to-slate-950',
-      previewImage: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?w=900&auto=format&fit=crop',
       telemetry: 'Radiance: 142.4 nW/cm²·sr • Artificial Illumination Corroborated',
-      bandFilter: 'invert(10%) sepia(80%) saturate(200%) hue-rotate(5deg)',
+      bandFilter: 'invert(15%) sepia(85%) saturate(220%) hue-rotate(10deg)',
     },
     {
       id: 'RADAR_DEM',
@@ -106,9 +230,8 @@ export function OmniTraceSatelliteModal({
       color: '#8B5CF6',
       desc: 'Topographical altitude (214m AMSL) confirming ground-level terrain and absence of subterranean elevation mismatch.',
       bgGradient: 'from-purple-950/80 via-slate-900 to-slate-950',
-      previewImage: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=900&auto=format&fit=crop',
       telemetry: 'Elevation: 214m AMSL • Slope: 0.4° • Ellipsoidal Height Verified',
-      bandFilter: 'grayscale(60%) contrast(160%) brightness(85%)',
+      bandFilter: 'grayscale(80%) contrast(170%) brightness(90%)',
     },
     {
       id: 'SAR',
@@ -117,9 +240,8 @@ export function OmniTraceSatelliteModal({
       color: '#EC4899',
       desc: 'Phase coherence detecting surface stability, absence of structural collapse, and temporal spatial consistency.',
       bgGradient: 'from-pink-950/80 via-slate-900 to-slate-950',
-      previewImage: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=900&auto=format&fit=crop',
       telemetry: 'Coherence γ = 0.94 (Stable) • Polarization: VV+VH Dual-Pol',
-      bandFilter: 'sepia(50%) hue-rotate(280deg) contrast(150%)',
+      bandFilter: 'sepia(50%) hue-rotate(280deg) contrast(150%) saturate(140%)',
     },
   ];
 
@@ -165,6 +287,8 @@ CRIMENEXUS Geospatial AI & Forensic Earth Observation Division
     toast.success('OmniTrace Satellite Verification Certificate downloaded.', 'Certificate Exported');
   };
 
+  const googleEarthUrl = `https://www.google.com/maps/@${lat},${lon},17z/data=!3m1!1e3`;
+
   return (
     <Modal
       isOpen={isOpen}
@@ -180,7 +304,7 @@ CRIMENEXUS Geospatial AI & Forensic Earth Observation Division
               <Globe className="h-6 w-6" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-mono text-sm font-black text-white">
                   {reportNumber} • Sentinel-2B Multi-Spectral
                 </span>
@@ -194,7 +318,17 @@ CRIMENEXUS Geospatial AI & Forensic Earth Observation Division
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <a
+              href={googleEarthUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="border border-sky-500/50 bg-sky-950/50 text-sky-300 hover:bg-sky-900/60 font-bold text-xs h-9 px-3 rounded-lg flex items-center gap-1.5 transition-all shadow-sm"
+              title="Verify live satellite ground locus on external Google Earth / Satellite imagery"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>Verify Live Satellite</span>
+            </a>
             <Button
               size="sm"
               variant="outline"
@@ -206,7 +340,7 @@ CRIMENEXUS Geospatial AI & Forensic Earth Observation Division
               title="Preview legal satellite certificate before downloading"
             >
               <Eye className="h-4 w-4" />
-              <span>Preview Certificate</span>
+              <span>Preview Cert</span>
             </Button>
             <Button
               size="sm"
@@ -214,7 +348,7 @@ CRIMENEXUS Geospatial AI & Forensic Earth Observation Division
               className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 px-3.5 flex items-center gap-1.5 shadow-lg shadow-emerald-950/50"
             >
               <Download className="h-4 w-4" />
-              <span>Download Satellite Cert</span>
+              <span>Download Cert</span>
             </Button>
           </div>
         </div>
@@ -299,11 +433,12 @@ CRIMENEXUS Geospatial AI & Forensic Earth Observation Division
           )}
 
           {/* Interactive Visual Satellite Imagery Canvas Preview */}
-          <div className="relative h-60 sm:h-72 rounded-xl overflow-hidden border border-white/20 bg-slate-950 shadow-2xl group">
-            {/* Real Satellite Photo Texture with Band Filter Effect */}
+          <div className="relative h-64 sm:h-80 rounded-xl overflow-hidden border border-white/20 bg-slate-950 shadow-2xl group">
+            {/* Real Orbital Satellite Imagery Export Centered on Exact Ground Coordinates */}
             <img
-              src={currentBandInfo.previewImage}
-              alt="Satellite Overpass Preview"
+              src={realSatelliteUrl}
+              alt={`Orbital Satellite View of ${locationName}`}
+              onError={() => setImageError(true)}
               style={{
                 filter: currentBandInfo.bandFilter,
                 transform: `scale(${zoomLevel})`,
@@ -316,47 +451,60 @@ CRIMENEXUS Geospatial AI & Forensic Earth Observation Division
             <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.15)_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
 
             {/* Target Reticle Crosshair Centered on Incident Locus */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center pointer-events-none z-10">
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center pointer-events-none z-10 max-w-[90%]">
               <div className="relative flex items-center justify-center">
                 <div className="h-16 w-16 rounded-full border-2 border-emerald-400 animate-ping opacity-75" />
                 <div className="absolute h-10 w-10 rounded-full border-2 border-cyan-400" />
                 <div className="absolute h-2 w-2 rounded-full bg-red-500 shadow-[0_0_12px_#ef4444]" />
-                <div className="absolute w-24 h-0.5 bg-emerald-400/40" />
-                <div className="absolute h-24 w-0.5 bg-emerald-400/40" />
+                <div className="absolute w-28 h-0.5 bg-emerald-400/40" />
+                <div className="absolute h-28 w-0.5 bg-emerald-400/40" />
               </div>
-              <div className="mt-2 px-2.5 py-1 rounded bg-slate-950/90 border border-emerald-500/60 text-[10px] font-mono text-emerald-300 font-bold shadow-xl backdrop-blur-md">
-                📍 Target Ground Locus: [{lat.toFixed(5)}°N, {lon.toFixed(5)}°E]
+              <div className="mt-2 px-3 py-1.5 rounded-lg bg-slate-950/95 border border-emerald-500/70 text-[10px] font-mono text-emerald-300 font-bold shadow-xl backdrop-blur-md text-center">
+                <div className="flex items-center justify-center gap-1.5 text-white">
+                  <MapPin className="h-3 w-3 text-red-400 shrink-0" />
+                  <span className="truncate">{locationName}</span>
+                </div>
+                <div className="text-emerald-400 text-[9px] mt-0.5">
+                  [{lat.toFixed(5)}°N, {lon.toFixed(5)}°E] • True Orbital Ground Locus
+                </div>
               </div>
             </div>
 
             {/* Floating Telemetry Strip Header */}
             <div className="absolute top-2 left-2 right-2 flex items-center justify-between text-[10px] font-mono text-white/90 z-10 pointer-events-none">
-              <div className="px-2 py-1 rounded bg-black/70 border border-white/10 backdrop-blur-md">
+              <div className="px-2 py-1 rounded bg-black/80 border border-white/20 backdrop-blur-md">
                 🛰️ {currentBandInfo.sensor} • Band {currentBandInfo.id}
               </div>
-              <div className="px-2 py-1 rounded bg-black/70 border border-white/10 backdrop-blur-md">
+              <div className="px-2 py-1 rounded bg-black/80 border border-white/20 backdrop-blur-md">
                 {currentBandInfo.telemetry}
               </div>
             </div>
 
-            {/* Bottom Controls: Zoom In / Zoom Out */}
+            {/* Bottom Controls: Zoom In / Zoom Out / Reset */}
             <div className="absolute bottom-2 right-2 z-10 flex items-center gap-1.5">
               <button
-                onClick={() => setZoomLevel((z) => Math.max(1, z - 0.25))}
-                className="px-2 py-1 rounded bg-slate-950/90 border border-white/20 text-white text-xs font-mono font-bold hover:bg-slate-800 shadow"
+                onClick={() => setZoomLevel((z) => Math.max(1, +(z - 0.25).toFixed(2)))}
+                className="px-2.5 py-1 rounded-lg bg-slate-950/90 border border-white/20 text-white text-xs font-mono font-bold hover:bg-slate-800 shadow transition-all"
                 title="Zoom Out"
               >
                 -
               </button>
-              <span className="px-2 py-1 rounded bg-slate-950/90 border border-white/20 text-white text-[10px] font-mono font-bold">
+              <span className="px-2.5 py-1 rounded-lg bg-slate-950/90 border border-white/20 text-white text-[10px] font-mono font-bold">
                 {Math.round(zoomLevel * 100)}%
               </span>
               <button
-                onClick={() => setZoomLevel((z) => Math.min(2.5, z + 0.25))}
-                className="px-2 py-1 rounded bg-slate-950/90 border border-white/20 text-white text-xs font-mono font-bold hover:bg-slate-800 shadow"
+                onClick={() => setZoomLevel((z) => Math.min(3, +(z + 0.25).toFixed(2)))}
+                className="px-2.5 py-1 rounded-lg bg-slate-950/90 border border-white/20 text-white text-xs font-mono font-bold hover:bg-slate-800 shadow transition-all"
                 title="Zoom In"
               >
                 +
+              </button>
+              <button
+                onClick={() => setZoomLevel(1)}
+                className="p-1.5 rounded-lg bg-slate-950/90 border border-white/20 text-slate-300 hover:text-white text-xs font-mono hover:bg-slate-800 shadow transition-all"
+                title="Reset Zoom"
+              >
+                <RefreshCw className="h-3 w-3" />
               </button>
             </div>
           </div>

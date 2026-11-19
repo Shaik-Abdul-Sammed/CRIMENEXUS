@@ -118,21 +118,37 @@ async function applyTextUpdatesNonBlocking(
   chunkSize = 25
 ): Promise<void> {
   if (updates.length === 0) return;
-  for (let i = 0; i < updates.length; i += chunkSize) {
-    const chunk = updates.slice(i, i + chunkSize);
-    for (const { node, text } of chunk) {
-      if (node.nodeValue !== text) {
-        node.nodeValue = text;
+  if (observer) {
+    observer.disconnect();
+  }
+  try {
+    for (let i = 0; i < updates.length; i += chunkSize) {
+      const chunk = updates.slice(i, i + chunkSize);
+      for (const { node, text } of chunk) {
+        if (node.nodeValue !== text) {
+          node.nodeValue = text;
+        }
+      }
+      if (i + chunkSize < updates.length) {
+        await new Promise<void>((resolve) => {
+          if (typeof requestAnimationFrame !== 'undefined') {
+            requestAnimationFrame(() => resolve());
+          } else {
+            setTimeout(resolve, 0);
+          }
+        });
       }
     }
-    if (i + chunkSize < updates.length) {
-      await new Promise<void>((resolve) => {
-        if (typeof requestAnimationFrame !== 'undefined') {
-          requestAnimationFrame(() => resolve());
-        } else {
-          setTimeout(resolve, 0);
-        }
-      });
+  } finally {
+    if (observer && currentLang !== 'en') {
+      const rootElement = document.getElementById('root') || document.body;
+      if (rootElement) {
+        observer.observe(rootElement, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+        });
+      }
     }
   }
 }
@@ -208,8 +224,8 @@ async function processBatchTranslation(
   });
 
   if (uncached.length > 0) {
-    // Translate uncached in chunks of 25 using high-performance parallel backend
-    const CHUNK_SIZE = 25;
+    // Translate uncached in chunks of 20 with immediate progressive DOM painting
+    const CHUNK_SIZE = 20;
     for (let i = 0; i < uncached.length; i += CHUNK_SIZE) {
       const chunk = uncached.slice(i, i + CHUNK_SIZE);
       try {
@@ -219,30 +235,37 @@ async function processBatchTranslation(
             setCachedTranslation(chunk[cIdx], targetLang, trans);
           }
         });
+
+        // Immediately paint progressive translations for this chunk
+        const chunkUpdates: { node: Text; text: string }[] = [];
+        for (const { node, originalText } of textsToTranslate) {
+          if (chunk.includes(originalText)) {
+            const translated = getCachedTranslation(originalText, targetLang);
+            if (translated && node.nodeValue !== translated) {
+              chunkUpdates.push({ node, text: translated });
+            }
+          }
+        }
+        for (const { el, originalPlaceholder } of placeholdersToTranslate) {
+          if (chunk.includes(originalPlaceholder)) {
+            const translated = getCachedTranslation(originalPlaceholder, targetLang);
+            if (translated && el.placeholder !== translated) {
+              el.placeholder = translated;
+            }
+          }
+        }
+        if (chunkUpdates.length > 0) {
+          await applyTextUpdatesNonBlocking(chunkUpdates);
+        }
       } catch (err) {
         console.warn('Batch translation error in chunk:', err);
       }
     }
-
-    // 2. Non-blocking apply of newly translated values
-    const newUpdates: { node: Text; text: string }[] = [];
-    for (const { node, originalText } of textsToTranslate) {
-      const translated = getCachedTranslation(originalText, targetLang);
-      if (translated && node.nodeValue !== translated) {
-        newUpdates.push({ node, text: translated });
-      }
-    }
-    for (const { el, originalPlaceholder } of placeholdersToTranslate) {
-      const translated = getCachedTranslation(originalPlaceholder, targetLang);
-      if (translated && el.placeholder !== translated) {
-        el.placeholder = translated;
-      }
-    }
-    await applyTextUpdatesNonBlocking(newUpdates);
   }
 }
 
 let isApplyingMutation = false;
+let hasPendingChanges = false;
 
 /**
  * Observes DOM mutations and applies translation to dynamically added content.
@@ -259,8 +282,6 @@ function setupMutationObserver(targetLang: SupportedLanguage) {
   if (!rootElement) return;
 
   observer = new MutationObserver((mutations) => {
-    if (isApplyingMutation) return;
-
     let hasRelevantChanges = false;
     for (const m of mutations) {
       if (m.type === 'childList' && m.addedNodes.length > 0) {
@@ -277,30 +298,39 @@ function setupMutationObserver(targetLang: SupportedLanguage) {
       }
     }
 
-    if (hasRelevantChanges) {
-      if (debounceTimer) clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => {
-        if (currentLang !== 'en') {
-          isApplyingMutation = true;
-          const scheduleTask = () => {
-            const { nodes, inputs } = collectTranslatableElements(rootElement);
-            processBatchTranslation(nodes, inputs, currentLang)
-              .catch(() => {})
-              .finally(() => {
-                setTimeout(() => {
-                  isApplyingMutation = false;
-                }, 100);
-              });
-          };
+    if (!hasRelevantChanges) return;
 
-          if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-            (window as any).requestIdleCallback(scheduleTask, { timeout: 400 });
-          } else {
-            requestAnimationFrame(scheduleTask);
-          }
-        }
-      }, 250);
+    if (isApplyingMutation) {
+      hasPendingChanges = true;
+      return;
     }
+
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      if (currentLang !== 'en') {
+        isApplyingMutation = true;
+        const scheduleTask = () => {
+          const { nodes, inputs } = collectTranslatableElements(rootElement);
+          processBatchTranslation(nodes, inputs, currentLang)
+            .catch(() => {})
+            .finally(() => {
+              setTimeout(() => {
+                isApplyingMutation = false;
+                if (hasPendingChanges) {
+                  hasPendingChanges = false;
+                  scheduleTask();
+                }
+              }, 80);
+            });
+        };
+
+        if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+          (window as any).requestIdleCallback(scheduleTask, { timeout: 350 });
+        } else {
+          requestAnimationFrame(scheduleTask);
+        }
+      }
+    }, 200);
   });
 
   observer.observe(rootElement, {

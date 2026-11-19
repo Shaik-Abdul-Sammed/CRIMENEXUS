@@ -299,6 +299,22 @@ export function PublicReportsQueue() {
       setReports(Array.isArray(res.data) ? res.data : []);
       setLoading(false);
     } catch (err: any) {
+      if (err?.response?.status === 401 && shiftToken) {
+        localStorage.removeItem('crimenexus_shift_token');
+        try {
+          const retryRes = await axios.get(`${baseURL}/police/reports/pending`, {
+            params: {
+              status_filter: statusFilter === 'ALL' ? undefined : statusFilter,
+              crime_type: crimeTypeFilter === 'ALL' ? undefined : crimeTypeFilter
+            }
+          });
+          setReports(Array.isArray(retryRes.data) ? retryRes.data : []);
+          setLoading(false);
+          return;
+        } catch {
+          // fallback below
+        }
+      }
       console.warn('Failed fetching police reports queue, using fallback records:', err);
       // Realistic Law-Enforcement Fallback Records
       setReports([

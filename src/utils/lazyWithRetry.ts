@@ -17,13 +17,8 @@ export function lazyWithRetry<T extends React.ComponentType<any>>(
   chunkName?: string
 ): React.LazyExoticComponent<T> {
   return React.lazy(async () => {
-    const retryKey = `crimenexus_chunk_retry_${chunkName || 'common'}`;
-    const alreadyRetried = sessionStorage.getItem(retryKey) === 'true';
-
     try {
       const module = await factory();
-      // On successful load, clear any existing retry flag
-      sessionStorage.removeItem(retryKey);
       return module;
     } catch (error: any) {
       const errorMsg = (error?.message || '').toLowerCase();
@@ -36,18 +31,22 @@ export function lazyWithRetry<T extends React.ComponentType<any>>(
         errorMsg.includes('failed to load module script') ||
         errorName.includes('chunkloaderror');
 
-      if (isChunkLoadFailure && !alreadyRetried) {
-        console.warn(
-          `[CRIMENEXUS Self-Heal] Stale or missing chunk detected for module "${chunkName || 'route'}". Auto-reloading to synchronize latest release...`
-        );
-        sessionStorage.setItem(retryKey, 'true');
-        // Force reload without cache
-        window.location.reload();
-        // Return an unresolved promise to prevent ErrorBoundary from flashing while the browser reloads
-        return new Promise<{ default: T }>(() => {});
+      if (isChunkLoadFailure) {
+        const lastReloadStr = sessionStorage.getItem('crimenexus_last_chunk_reload');
+        const now = Date.now();
+        const canReload = !lastReloadStr || now - parseInt(lastReloadStr, 10) > 4000;
+
+        if (canReload) {
+          console.warn(
+            `[CRIMENEXUS Self-Heal] Stale or missing chunk detected for module "${chunkName || 'route'}". Auto-reloading to synchronize latest release...`
+          );
+          sessionStorage.setItem('crimenexus_last_chunk_reload', now.toString());
+          window.location.reload();
+          return new Promise<{ default: T }>(() => {});
+        }
       }
 
-      // If already retried or not a chunk failure, let the ErrorBoundary display diagnostics
+      // If throttled or not a chunk failure, let the ErrorBoundary display diagnostics
       throw error;
     }
   });

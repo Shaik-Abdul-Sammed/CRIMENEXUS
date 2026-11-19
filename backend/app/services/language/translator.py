@@ -359,26 +359,26 @@ def translate_batch_texts(texts: list, target_lang: str = "en", source_lang: str
     if not uncached_texts:
         return results
 
-    # Chunk into groups of 20 and attempt fast newline-delimited batch query
-    CHUNK_SIZE = 20
+    # Chunk into groups of 15 and query with resilient ||| delimiter
+    CHUNK_SIZE = 15
     for c_start in range(0, len(uncached_texts), CHUNK_SIZE):
         c_chunk = uncached_texts[c_start : c_start + CHUNK_SIZE]
         c_indices = uncached_indices[c_start : c_start + CHUNK_SIZE]
 
-        # Join with double-newline delimiter
-        joined_input = "\n".join(c_chunk)
+        # Join with ||| delimiter to preserve distinct sentence bounds across Indic languages
+        joined_input = " ||| ".join(c_chunk)
         trans_joined, _ = translate_via_google_free(joined_input, source_lang=sl, target_lang=tl)
 
-        split_lines = trans_joined.split("\n") if trans_joined else []
+        split_lines = [p.strip() for p in trans_joined.split("|||")] if trans_joined else []
         if len(split_lines) == len(c_chunk):
             for i, line in enumerate(split_lines):
-                translated_line = line.strip() or c_chunk[i]
+                translated_line = line or c_chunk[i]
                 orig_idx = c_indices[i]
                 results[orig_idx] = translated_line
                 set_cached_translation(c_chunk[i], tl, translated_line)
         else:
-            # Fall back to multi-threaded parallel translation
-            with ThreadPoolExecutor(max_workers=min(10, len(c_chunk))) as executor:
+            # Fall back to bounded parallel translation
+            with ThreadPoolExecutor(max_workers=min(5, len(c_chunk))) as executor:
                 futures = [
                     executor.submit(translate_text, text, target_lang=tl, source_lang=sl)
                     for text in c_chunk
@@ -392,7 +392,6 @@ def translate_batch_texts(texts: list, target_lang: str = "en", source_lang: str
                         out = c_chunk[i]
                     results[orig_idx] = out
                     set_cached_translation(c_chunk[i], tl, out)
-
     return results
 
 

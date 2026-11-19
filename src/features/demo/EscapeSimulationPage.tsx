@@ -872,7 +872,7 @@ export function EscapeSimulationPage() {
               LIVE AI INTERCEPT
             </Badge>
           </div>
-          <p className="text-xs text-muted-foreground mt-0.5 truncate">
+          <p className="text-xs text-muted-foreground mt-0.5">
             Demonstrating real-time AI neutralization of Vehicle Cloning, Financial Smurfing, and RF Silence Evasion.
           </p>
         </div>
@@ -935,33 +935,35 @@ export function EscapeSimulationPage() {
 
       {/* 30 Critical Real-World Cases Playbook Toolbar */}
       <div className="p-4 rounded-xl border border-sky-500/40 bg-gradient-to-r from-slate-950 via-slate-900 to-sky-950/40 shadow-xl space-y-3">
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        {/* Row 1: Title, Badges, and Comprehensive Case Objective */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-white/10 pb-2.5">
           <div className="flex items-center gap-2.5 flex-wrap">
             <span className="p-1.5 rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/40">
               <Compass className="h-5 w-5" />
             </span>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-black uppercase tracking-wider text-sky-300 font-mono">
-                  30 Critical Real-World Cases Playbook (100+ Cases Research)
-                </span>
-                <Badge
-                  variant="destructive"
-                  className="bg-red-600/30 text-red-300 border border-red-500/40 text-[10px] font-mono font-bold"
-                >
-                  {activeCase.severity.replace(/_/g, ' ')}
-                </Badge>
-                <span className="text-[10px] font-mono text-muted-foreground">
-                  {activeCase.case_id}
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-300 mt-0.5">
-                Investigative simulation solving future failure points across syndicate evasions, cross-border infiltration, cyber-extortion, and missing persons.
-              </p>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-black uppercase tracking-wider text-sky-300 font-mono">
+                30 Critical Real-World Cases Playbook (100+ Cases Research)
+              </span>
+              <Badge
+                variant="destructive"
+                className="bg-red-600/30 text-red-300 border border-red-500/40 text-[10px] font-mono font-bold"
+              >
+                {activeCase.severity.replace(/_/g, ' ')}
+              </Badge>
+              <span className="text-[10px] font-mono text-muted-foreground px-1.5 py-0.5 rounded bg-slate-900 border border-white/10">
+                {activeCase.case_id}
+              </span>
             </div>
           </div>
+          <span className="text-[11px] text-slate-400 font-mono">
+            {activeCase.jurisdiction}
+          </span>
+        </div>
 
-          <div className="flex items-center gap-2 flex-wrap shrink-0">
+        {/* Row 2: Selectors & Command Intercept Controls */}
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 min-w-0">
             {/* Category Filter */}
             <select
               value={selectedCategory}
@@ -970,7 +972,7 @@ export function EscapeSimulationPage() {
                 setSelectedCategory(e.target.value);
               }}
               style={{ colorScheme: 'dark', backgroundColor: '#0f172a', color: '#f8fafc' }}
-              className="h-8 px-2.5 rounded-lg border border-border bg-slate-900 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-sky-500 font-medium [&>option]:bg-slate-900 [&>option]:text-slate-100"
+              className="h-9 px-3 rounded-lg border border-border bg-slate-900 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-sky-500 font-medium shrink-0 [&>option]:bg-slate-900 [&>option]:text-slate-100"
               title="Filter by Case Category"
             >
               <option value="ALL">All Categories (30 Cases)</option>
@@ -990,17 +992,19 @@ export function EscapeSimulationPage() {
             <select
               value={selectedCaseId}
               onChange={(e) => handleSelectCase(e.target.value)}
-              style={{ colorScheme: 'dark', backgroundColor: '#0f172a', color: '#f8fafc' }}
-              className="h-8 px-2.5 rounded-lg border border-sky-500/50 bg-slate-900 text-xs text-sky-200 font-bold focus:outline-none focus:ring-1 focus:ring-sky-400 max-w-[280px] truncate [&>option]:bg-slate-900 [&>option]:text-slate-100"
+              style={{ colorScheme: "dark", backgroundColor: "#0f172a", color: "#f8fafc" }}
+              className="h-9 px-3 rounded-lg border border-sky-500/50 bg-slate-900 text-xs text-sky-200 font-bold focus:outline-none focus:ring-1 focus:ring-sky-400 flex-1 min-w-0 truncate [&>option]:bg-slate-900 [&>option]:text-slate-100"
               title="Select one of 30 Critical Cases"
             >
-              {CRITICAL_CASES.filter((c) => selectedCategory === 'ALL' || c.category === selectedCategory).map((c) => (
+              {CRITICAL_CASES.filter((c) => selectedCategory === "ALL" || c.category === selectedCategory).map((c) => (
                 <option key={c.case_id} value={c.case_id}>
                   {c.case_id}: {c.title}
                 </option>
               ))}
             </select>
+          </div>
 
+          <div className="flex items-center gap-2 shrink-0">
             {/* Omni Trace Satellite Radar Modal Launch */}
             <Button
               size="sm"
@@ -1009,10 +1013,10 @@ export function EscapeSimulationPage() {
                 sound.playClickSound();
                 setOmniModalOpen(true);
               }}
-              className="h-8 border-cyan-500/60 bg-cyan-950/40 text-cyan-300 hover:bg-cyan-900/40 text-xs font-bold flex items-center gap-1.5 shadow-sm"
+              className="h-9 border-cyan-500/60 bg-cyan-950/40 text-cyan-300 hover:bg-cyan-900/40 text-xs font-bold flex items-center gap-1.5 shadow-sm"
               title="Open Omni Trace Earth Observation & Multi-Sensor Radar for this case"
             >
-              <Radar className="h-3.5 w-3.5 text-cyan-400" />
+              <Radar className="h-4 w-4 text-cyan-400" />
               <span>Omni Trace Radar</span>
             </Button>
 
@@ -1021,43 +1025,47 @@ export function EscapeSimulationPage() {
               size="sm"
               onClick={handleSolveCase}
               disabled={isSolvingCase}
-              className="h-8 bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-md shadow-red-950/50"
+              className="h-9 bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:from-amber-500 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-md shadow-red-950/50"
               title="Execute Real-Time Multi-Sensor Voronoi Encapsulation Solver"
             >
               {isSolvingCase ? (
-                <RotateCcw className="h-3.5 w-3.5 animate-spin" />
+                <RotateCcw className="h-4 w-4 animate-spin" />
               ) : (
-                <Target className="h-3.5 w-3.5" />
+                <Target className="h-4 w-4" />
               )}
-              <span>{isSolvingCase ? 'Encapsulating...' : 'Solve & Encapsulate'}</span>
+              <span>{isSolvingCase ? "Encapsulating..." : "Solve & Encapsulate"}</span>
             </Button>
           </div>
         </div>
 
-        {/* Selected Case Quick Stats Bar */}
+        {/* Selected Case Quick Stats Bar (No awkward truncation) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-white/10 text-xs font-mono">
-          <div className="p-2 rounded-lg bg-black/40 border border-white/5 space-y-0.5">
+          <div className="p-2.5 rounded-lg bg-black/40 border border-white/5 space-y-0.5">
             <span className="text-[9px] uppercase text-muted-foreground block">Target / Particulars</span>
-            <span className="text-white font-bold truncate block">{activeCase.suspect_or_victim}</span>
-          </div>
-
-          <div className="p-2 rounded-lg bg-black/40 border border-white/5 space-y-0.5">
-            <span className="text-[9px] uppercase text-muted-foreground block">Corridor Vector</span>
-            <span className="text-sky-300 font-bold truncate block">
-              {activeCase.origin_location.slice(0, 20)} ➔ {activeCase.destination_target.slice(0, 20)}
+            <span className="text-white font-bold block" title={activeCase.suspect_or_victim}>
+              {activeCase.suspect_or_victim}
             </span>
           </div>
 
-          <div className="p-2 rounded-lg bg-black/40 border border-white/5 space-y-0.5">
+          <div className="p-2.5 rounded-lg bg-black/40 border border-white/5 space-y-0.5">
+            <span className="text-[9px] uppercase text-muted-foreground block">Corridor Vector</span>
+            <span className="text-sky-300 font-bold block" title={`${activeCase.origin_location} ➔ ${activeCase.destination_target}`}>
+              {activeCase.origin_location} ➔ {activeCase.destination_target}
+            </span>
+          </div>
+
+          <div className="p-2.5 rounded-lg bg-black/40 border border-white/5 space-y-0.5">
             <span className="text-[9px] uppercase text-muted-foreground block">Predicted Intercept Locus</span>
-            <span className="text-amber-400 font-bold truncate block">
+            <span className="text-amber-400 font-bold block" title={`${activeCase.intercept_point.name} (ETA: ${activeCase.intercept_point.eta_minutes}m)`}>
               {activeCase.intercept_point.name} (ETA: {activeCase.intercept_point.eta_minutes}m)
             </span>
           </div>
 
-          <div className="p-2 rounded-lg bg-black/40 border border-white/5 space-y-0.5">
+          <div className="p-2.5 rounded-lg bg-black/40 border border-white/5 space-y-0.5">
             <span className="text-[9px] uppercase text-muted-foreground block">Assigned Unit</span>
-            <span className="text-emerald-400 font-bold truncate block">{activeCase.intercept_point.recommended_unit}</span>
+            <span className="text-emerald-400 font-bold block" title={activeCase.intercept_point.recommended_unit}>
+              {activeCase.intercept_point.recommended_unit}
+            </span>
           </div>
         </div>
 

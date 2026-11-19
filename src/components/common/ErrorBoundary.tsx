@@ -65,6 +65,9 @@ export class ErrorBoundary extends Component<Props, State> {
       this.state.error?.name === 'ChunkLoadError';
 
     if (isChunkError) {
+      sessionStorage.removeItem('crimenexus_last_chunk_reload');
+      sessionStorage.removeItem('crimenexus_eb_chunk_reload');
+      sessionStorage.removeItem('crimenexus_preload_error_ts');
       window.location.reload();
       return;
     }
