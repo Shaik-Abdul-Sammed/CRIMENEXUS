@@ -277,6 +277,76 @@ State Crime Branch & Cyber Operations
     }
   };
 
+
+  // Real-Time Police Action Sync Listener
+  useEffect(() => {
+    let channel: BroadcastChannel | null = null;
+    try {
+      channel = new BroadcastChannel('crimenexus_public_reports_sync');
+      channel.onmessage = (event) => {
+        if (event.data?.type === 'REPORT_STATUS_UPDATED') {
+          const update = event.data;
+          setReportData((prev) => {
+            if (!prev || prev.report_number !== update.report_number) return prev;
+            return {
+              ...prev,
+              status: 'CONVERTED',
+              converted_case_id: update.fir_number || prev.converted_case_id,
+              timeline_stages: prev.timeline_stages.map((stage) => {
+                if (stage.id === 'OFFICER_REVIEW' || stage.id === 'OFFICIAL_ACTION') {
+                  return {
+                    ...stage,
+                    completed: true,
+                    converted_case_id: update.fir_number || stage.converted_case_id,
+                    reviewed_by: update.reviewed_by || 'Duty Officer',
+                    reviewed_at: update.reviewed_at || new Date().toISOString()
+                  };
+                }
+                return stage;
+              })
+            };
+          });
+        }
+      };
+    } catch {}
+
+    const handleStorageUpdate = (e: StorageEvent) => {
+      if (e.key === 'crimenexus_report_status_update' && e.newValue) {
+        try {
+          const update = JSON.parse(e.newValue);
+          if (update?.type === 'REPORT_STATUS_UPDATED') {
+            setReportData((prev) => {
+              if (!prev || prev.report_number !== update.report_number) return prev;
+              return {
+                ...prev,
+                status: 'CONVERTED',
+                converted_case_id: update.fir_number || prev.converted_case_id,
+                timeline_stages: prev.timeline_stages.map((stage) => {
+                  if (stage.id === 'OFFICER_REVIEW' || stage.id === 'OFFICIAL_ACTION') {
+                    return {
+                      ...stage,
+                      completed: true,
+                      converted_case_id: update.fir_number || stage.converted_case_id,
+                      reviewed_by: update.reviewed_by || 'Duty Officer',
+                      reviewed_at: update.reviewed_at || new Date().toISOString()
+                    };
+                  }
+                  return stage;
+                })
+              };
+            });
+          }
+        } catch {}
+      }
+    };
+    window.addEventListener('storage', handleStorageUpdate);
+
+    return () => {
+      if (channel) channel.close();
+      window.removeEventListener('storage', handleStorageUpdate);
+    };
+  }, []);
+
   useEffect(() => {
     if (initialId) {
       fetchStatus(initialId);

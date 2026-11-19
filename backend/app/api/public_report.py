@@ -107,9 +107,16 @@ async def submit_public_report(
                 parsed_dt = None
 
         if parsed_dt:
-            # Check for impossible future timestamp
-            naive_dt = parsed_dt.replace(tzinfo=None) if parsed_dt.tzinfo else parsed_dt
-            if naive_dt > (datetime.datetime.utcnow() + datetime.timedelta(minutes=5)):
+            # Tolerantly evaluate timestamp for Indian Standard Time (UTC+05:30)
+            ist_offset = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+            if parsed_dt.tzinfo is None:
+                parsed_utc = parsed_dt.replace(tzinfo=ist_offset).astimezone(datetime.timezone.utc)
+            else:
+                parsed_utc = parsed_dt.astimezone(datetime.timezone.utc)
+
+            now_utc = datetime.datetime.now(datetime.timezone.utc)
+            # Allow up to 15 mins clock drift
+            if parsed_utc > (now_utc + datetime.timedelta(minutes=15)):
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Incident timestamp cannot be in the future. Temporal verification failed."
@@ -224,10 +231,16 @@ async def submit_public_report(
         ai_result["confidence"]
     )
 
+    submitted_at_str = f"{report_record.submitted_at.isoformat()}Z" if report_record.submitted_at else f"{datetime.datetime.utcnow().isoformat()}Z"
     return {
         "status": "SUCCESS",
         "report_number": report_number,
         "submission_id": report_record.id,
+        "location_name": report_record.location_name or "Reported Incident Scene",
+        "latitude": report_record.latitude,
+        "longitude": report_record.longitude,
+        "crime_type": report_record.crime_type,
+        "incident_timestamp": report_record.incident_timestamp.isoformat() if report_record.incident_timestamp else None,
         "nearest_station_name": nearest_stn_name,
         "nearest_station": {
             "name": nearest_stn_name,
@@ -245,7 +258,7 @@ async def submit_public_report(
         },
         "tracking_url": f"/citizen/track?id={report_record.report_number}",
         "layers": ai_result["layers"],
-        "submitted_at": report_record.submitted_at.isoformat() if report_record.submitted_at else datetime.datetime.utcnow().isoformat()
+        "submitted_at": submitted_at_str
     }
 
 
@@ -414,8 +427,8 @@ def get_pending_police_reports(
             "location_name": r.location_name,
             "latitude": r.latitude,
             "longitude": r.longitude,
-            "incident_timestamp": r.incident_timestamp.isoformat() if r.incident_timestamp else None,
-            "submitted_at": r.submitted_at.isoformat() if r.submitted_at else None,
+            "incident_timestamp": f"{r.incident_timestamp.isoformat()}Z" if r.incident_timestamp else None,
+            "submitted_at": f"{r.submitted_at.isoformat()}Z" if r.submitted_at else None,
             "is_anonymous": r.is_anonymous,
             "reporter_name": r.reporter_name,
             "reporter_phone": r.reporter_phone,
@@ -529,10 +542,10 @@ def convert_report_to_fir(
     # 1. Create Case in PostgreSQL
     new_case = Case(
         case_number=new_case_number,
-        title=f"Citizen Report: {report.crime_type} at {report.location_name or 'Local Sector'}",
+        title=f"Citizen FIR: {report.crime_type} at {report.location_name or 'Local Sector'}",
         crime_type=report.crime_type,
-        description=f"[Source: Citizen Sentinel {report.report_number}]\n{report.description}",
-        location=report.location_name or "Police Station Jurisdiction",
+        description=f"[Source: Citizen Sentinel {report.report_number}]\nIncident Location: {report.location_name} (GPS: {report.latitude}, {report.longitude})\nJurisdiction: {report.nearest_station_name} ({report.distance_to_station_km} km)\n\n{report.description}",
+        location=report.location_name or report.nearest_station_name or "Police Station Jurisdiction",
         status="active",
         risk_level="high" if report.satellite_confidence >= 0.70 else "medium",
         created_at=datetime.datetime.utcnow()
@@ -544,8 +557,8 @@ def convert_report_to_fir(
         report_number=f"DOC-FIR-{report.report_number}",
         report_type="FIR",
         case_number=new_case_number,
-        title=f"Verified Citizen Complaint - {report.crime_type}",
-        content=report.description,
+        title=f"Verified Citizen Complaint - {report.crime_type} at {report.location_name}",
+        content=f"INCIDENT LOCUS: {report.location_name} (GPS: {report.latitude}, {report.longitude})\nJURISDICTION: {report.nearest_station_name} ({report.distance_to_station_km} km away)\n\nSTATEMENT OF INFORMATION (SEC 173 BNSS 2023):\n{report.description}",
         filed_by=f"Officer {current_user.username}",
         witness_or_complainant=report.reporter_name or "Anonymous Citizen Informant"
     )

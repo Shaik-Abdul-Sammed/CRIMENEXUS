@@ -33,6 +33,9 @@ import {
   HelpCircle,
   Maximize2,
   Download,
+  BellRing,
+  Radio,
+  Volume2,
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -76,6 +79,45 @@ interface PublicReportItem {
   converted_case_id: string | null;
 }
 
+
+// Indian Standard Time (IST UTC+05:30) Tactical Formatters
+export function formatISTDateTime(isoString?: string | null): string {
+  if (!isoString) return '--';
+  try {
+    const normalized = isoString.endsWith('Z') || isoString.includes('+') ? isoString : `${isoString}Z`;
+    const d = new Date(normalized);
+    if (isNaN(d.getTime())) return String(isoString);
+    return d.toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  } catch {
+    return String(isoString);
+  }
+}
+
+export function formatISTTime(isoString?: string | null): string {
+  if (!isoString) return '--';
+  try {
+    const normalized = isoString.endsWith('Z') || isoString.includes('+') ? isoString : `${isoString}Z`;
+    const d = new Date(normalized);
+    if (isNaN(d.getTime())) return String(isoString);
+    return d.toLocaleTimeString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  } catch {
+    return String(isoString);
+  }
+}
+
 export function PublicReportsQueue() {
   const toast = useToast();
   const navigate = useNavigate();
@@ -85,6 +127,11 @@ export function PublicReportsQueue() {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [crimeTypeFilter, setCrimeTypeFilter] = useState<string>('ALL');
+
+  // Real-Time Alert Spike & Cross-Portal Synchronization States
+  const [incomingAlert, setIncomingAlert] = useState<PublicReportItem | null>(null);
+  const [flashReportId, setFlashReportId] = useState<number | null>(null);
+  const knownReportIdsRef = React.useRef<Set<number>>(new Set());
 
   // Selected Report Detail Modal
   const [selectedReport, setSelectedReport] = useState<PublicReportItem | null>(null);
@@ -279,6 +326,59 @@ export function PublicReportsQueue() {
     toast.success('AI refined statement with formal legal precision and BNS penal references.', 'AI Formalization Applied');
   };
 
+
+  // Trigger High-Impact Law-Enforcement Alert Spike
+  const triggerIncomingAlert = (newReport: PublicReportItem) => {
+    sound.playSirenAlert();
+    setIncomingAlert(newReport);
+    setFlashReportId(newReport.id);
+    setReports((prev) => {
+      const exists = prev.some((r) => r.report_number === newReport.report_number || r.id === newReport.id);
+      if (exists) return prev;
+      return [newReport, ...prev];
+    });
+    toast.error(
+      `🚨 INCOMING CITIZEN REPORT: ${newReport.report_number} (${newReport.crime_type}) at ${newReport.location_name}! Jurisdiction notified.`,
+      'Emergency Dispatch Spike'
+    );
+    setTimeout(() => {
+      setFlashReportId(null);
+    }, 14000);
+  };
+
+  // Background Quiet Synchronization Poller (No Spinner Jitter)
+  const fetchReportsQuietly = async () => {
+    const baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+    const shiftToken = typeof localStorage !== 'undefined' ? localStorage.getItem('crimenexus_shift_token') : null;
+    const headers: Record<string, string> = {};
+    if (shiftToken) headers['Authorization'] = `Bearer ${shiftToken}`;
+
+    try {
+      const res = await axios.get(`${baseURL}/police/reports/pending`, {
+        headers,
+        timeout: 6000,
+        params: {
+          status_filter: statusFilter === 'ALL' ? undefined : statusFilter,
+          crime_type: crimeTypeFilter === 'ALL' ? undefined : crimeTypeFilter
+        }
+      });
+      if (Array.isArray(res.data) && res.data.length > 0) {
+        const fetched: PublicReportItem[] = res.data;
+        // Detect if a brand new report arrived that wasn't in known set
+        const newArrivals = fetched.filter(
+          (r) => knownReportIdsRef.current.size > 0 && !knownReportIdsRef.current.has(r.id)
+        );
+        fetched.forEach((r) => knownReportIdsRef.current.add(r.id));
+        setReports(fetched);
+        if (newArrivals.length > 0) {
+          triggerIncomingAlert(newArrivals[0]);
+        }
+      }
+    } catch {
+      // background polling absorbs network hiccups silently
+    }
+  };
+
   const fetchReports = async () => {
     setLoading(true);
     const baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
@@ -296,7 +396,9 @@ export function PublicReportsQueue() {
           crime_type: crimeTypeFilter === 'ALL' ? undefined : crimeTypeFilter
         }
       });
-      setReports(Array.isArray(res.data) ? res.data : []);
+      const items = Array.isArray(res.data) ? res.data : [];
+      items.forEach((r: PublicReportItem) => knownReportIdsRef.current.add(r.id));
+      setReports(items);
       setLoading(false);
     } catch (err: any) {
       if (err?.response?.status === 401 && shiftToken) {
@@ -449,6 +551,45 @@ export function PublicReportsQueue() {
     }
   };
 
+
+  // Real-Time Synchronization Listener: BroadcastChannel + Cross-Tab Storage + Polling
+  useEffect(() => {
+    let channel: BroadcastChannel | null = null;
+    try {
+      channel = new BroadcastChannel('crimenexus_public_reports_sync');
+      channel.onmessage = (event) => {
+        if (event.data?.type === 'NEW_CITIZEN_REPORT' && event.data.report) {
+          triggerIncomingAlert(event.data.report);
+        }
+      };
+    } catch (err) {
+      console.debug('BroadcastChannel sync init skipped:', err);
+    }
+
+    const handleStorageSync = (e: StorageEvent) => {
+      if (e.key === 'crimenexus_latest_citizen_alert' && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (parsed?.type === 'NEW_CITIZEN_REPORT' && parsed.report) {
+            triggerIncomingAlert(parsed.report);
+          }
+        } catch {}
+      }
+    };
+    window.addEventListener('storage', handleStorageSync);
+
+    // Continuous 8-second background polling
+    const pollTimer = setInterval(() => {
+      fetchReportsQuietly();
+    }, 8000);
+
+    return () => {
+      if (channel) channel.close();
+      window.removeEventListener('storage', handleStorageSync);
+      clearInterval(pollTimer);
+    };
+  }, [statusFilter, crimeTypeFilter]);
+
   useEffect(() => {
     fetchReports();
   }, [statusFilter, crimeTypeFilter]);
@@ -468,10 +609,27 @@ export function PublicReportsQueue() {
       // 2. Convert to FIR
       const convertRes = await axios.post(`${baseURL}/police/reports/${report.id}/convert`);
 
+      const registeredCaseNum = convertRes.data?.case_number || `CASE-2026-PUB-${String(report.id).padStart(4, '0')}`;
       toast.success(
-        `Report ${report.report_number} converted to official FIR: ${convertRes.data.case_number}`,
+        `Report ${report.report_number} converted to official FIR: ${registeredCaseNum}`,
         'FIR Registered'
       );
+
+      // Synchronize conversion event back to Citizen Portal in real-time
+      try {
+        const updatePayload = {
+          type: 'REPORT_STATUS_UPDATED',
+          report_number: report.report_number,
+          status: 'CONVERTED',
+          fir_number: registeredCaseNum,
+          reviewed_by: 'Duty Officer (Special Crime Branch)',
+          reviewed_at: new Date().toISOString()
+        };
+        const bc = new BroadcastChannel('crimenexus_public_reports_sync');
+        bc.postMessage(updatePayload);
+        bc.close();
+        localStorage.setItem('crimenexus_report_status_update', JSON.stringify(updatePayload));
+      } catch {}
 
       setSelectedReport(null);
       setIsProcessingAction(false);
@@ -555,6 +713,74 @@ export function PublicReportsQueue() {
 
   return (
     <div className="space-y-6">
+      {/* High-Impact Law-Enforcement Alert Spike Banner */}
+      {incomingAlert && (
+        <div className="p-4 rounded-2xl bg-gradient-to-r from-red-950 via-rose-950/80 to-slate-950 border-2 border-red-500 shadow-2xl shadow-red-950/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in slide-in-from-top-4 duration-300 ring-2 ring-red-500/50">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div className="relative p-3 rounded-2xl bg-red-600/30 border border-red-500/80 text-red-400 shrink-0">
+              <BellRing className="h-6 w-6 text-red-400 animate-bounce" />
+              <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-red-500"></span>
+              </span>
+            </div>
+            <div className="space-y-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Badge className="bg-red-600 text-white font-mono text-[10px] tracking-widest font-black uppercase shadow">
+                  🚨 REAL-TIME CITIZEN INCIDENT DISPATCH
+                </Badge>
+                <span className="text-red-300 font-mono text-xs font-bold">
+                  Tracking: {incomingAlert.report_number}
+                </span>
+                <span className="text-[10px] text-slate-400 font-mono">
+                  {formatISTTime(incomingAlert.submitted_at)} IST
+                </span>
+              </div>
+              <h2 className="text-sm sm:text-base font-black text-white flex items-center gap-2 truncate">
+                <span>{incomingAlert.crime_type}</span>
+                <span className="text-slate-400 font-normal">at</span>
+                <span className="text-cyan-300 truncate">{incomingAlert.location_name}</span>
+              </h2>
+              <p className="text-xs text-slate-300 line-clamp-1 font-sans">
+                {incomingAlert.description}
+              </p>
+              <div className="text-[11px] text-emerald-400 font-mono font-bold flex items-center gap-2 flex-wrap">
+                <span>🚔 Assigned Jurisdictional Station: {incomingAlert.nearest_station_name}</span>
+                {incomingAlert.distance_to_station_km != null && (
+                  <span className="text-sky-300">({incomingAlert.distance_to_station_km} km radius)</span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0 sm:self-center">
+            <Button
+              size="sm"
+              onClick={() => {
+                sound.playClickSound();
+                setSelectedReport(incomingAlert);
+                setIncomingAlert(null);
+              }}
+              className="bg-red-600 hover:bg-red-500 text-white font-black text-xs px-4 py-2 rounded-xl shadow-lg shadow-red-950 flex items-center gap-1.5"
+            >
+              <Eye className="h-3.5 w-3.5" />
+              <span>Examine &amp; Triage</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                sound.playClickSound();
+                setIncomingAlert(null);
+              }}
+              className="border-slate-700 hover:bg-slate-800 text-slate-300 text-xs px-3 py-2 rounded-xl"
+            >
+              Dismiss
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Top Banner */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 p-5 rounded-2xl border border-primary/40 bg-gradient-to-r from-primary/15 via-slate-900 to-slate-950 shadow-xl">
         <div className="flex items-start gap-4 min-w-0">
@@ -739,8 +965,14 @@ export function PublicReportsQueue() {
                           <span>{r.evidence_count} file(s)</span>
                         </div>
                       </td>
-                      <td className="p-3 text-muted-foreground font-mono text-[11px]">
-                        {new Date(r.submitted_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      <td className="p-3 font-mono text-[11px] whitespace-nowrap">
+                        <div className="font-bold text-white flex items-center gap-1">
+                          <Clock className="h-3 w-3 text-cyan-400" />
+                          <span>{formatISTTime(r.submitted_at)} IST</span>
+                        </div>
+                        <div className="text-[10px] text-muted-foreground">
+                          {formatISTDateTime(r.incident_timestamp || r.submitted_at).split(',')[0]}
+                        </div>
                       </td>
                       <td className="p-3">
                         <span className={`px-2 py-0.5 rounded-md font-mono text-[10px] font-extrabold uppercase ${
@@ -832,12 +1064,31 @@ export function PublicReportsQueue() {
           size="xl"
         >
           <div className="space-y-5 text-xs">
-            {/* Top Overview Banner */}
+            {/* Top Overview Banner with Accurate IST Timestamps & Locus */}
             <div className="p-4 rounded-xl border border-border bg-slate-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <span className="text-[10px] font-mono text-muted-foreground uppercase">Offense Category</span>
+              <div className="space-y-1">
+                <span className="text-[10px] font-mono text-muted-foreground uppercase">Offense Category & Scene Locus</span>
                 <h3 className="text-base font-black text-white">{selectedReport.crime_type}</h3>
-                <p className="text-slate-400 mt-0.5">{selectedReport.location_name}</p>
+                <div className="flex items-center gap-1.5 text-slate-300 font-medium">
+                  <MapPin className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                  <span>{selectedReport.location_name}</span>
+                  {selectedReport.latitude && selectedReport.longitude && (
+                    <span className="font-mono text-[10px] text-muted-foreground">
+                      ({selectedReport.latitude}°N, {selectedReport.longitude}°E)
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-4 text-[11px] text-slate-400 font-mono pt-1">
+                  <div className="flex items-center gap-1 text-cyan-300">
+                    <Clock className="h-3 w-3 text-cyan-400" />
+                    <span>Reported: {formatISTDateTime(selectedReport.submitted_at)} IST</span>
+                  </div>
+                  {selectedReport.incident_timestamp && (
+                    <div className="text-slate-400">
+                      Incident: {formatISTDateTime(selectedReport.incident_timestamp)} IST
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="flex items-center gap-2">

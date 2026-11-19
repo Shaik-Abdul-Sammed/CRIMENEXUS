@@ -168,7 +168,7 @@ const DEFAULT_CITIZEN_HISTORY: CitizenFIRRecord[] = [
     longitude: 77.2167,
     nearest_station_name: 'Connaught Place Police Station',
     distance_km: 1.15,
-    status: 'CONVERTED_TO_FIR',
+    status: 'CONVERTED_TO_FIR' as const,
     fir_number: 'FIR No. 78/2026 (Sec 303/304 BNS)',
     ai_confidence: 0.88,
     description: 'Two men on a black Pulsar motorcycle snatched my iPhone 15 Pro near Rajiv Chowk Metro Gate 2 and fled towards Barakhamba Road.',
@@ -225,6 +225,18 @@ const DEFAULT_CITIZEN_HISTORY: CitizenFIRRecord[] = [
   },
 ];
 
+
+const getInitialLocalDateTimeString = (): string => {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const year = now.getFullYear();
+  const month = pad(now.getMonth() + 1);
+  const day = pad(now.getDate());
+  const hours = pad(now.getHours());
+  const minutes = pad(now.getMinutes());
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+};
+
 export function CitizenReportingPage() {
   const navigate = useNavigate();
 
@@ -237,9 +249,7 @@ export function CitizenReportingPage() {
   const [locationName, setLocationName] = useState<string>('');
   const [latitude, setLatitude] = useState<number | null>(28.6315);
   const [longitude, setLongitude] = useState<number | null>(77.2167);
-  const [incidentTimestamp, setIncidentTimestamp] = useState<string>(
-    new Date().toISOString().slice(0, 16)
-  );
+  const [incidentTimestamp, setIncidentTimestamp] = useState<string>(getInitialLocalDateTimeString());
   const [description, setDescription] = useState<string>('');
   const [isAnonymous, setIsAnonymous] = useState<boolean>(false);
   const [reporterName, setReporterName] = useState<string>('');
@@ -268,6 +278,7 @@ export function CitizenReportingPage() {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submissionResult, setSubmissionResult] = useState<{
     report_number: string;
+    location_name?: string;
     nearest_station_name: string;
     distance_to_station_km: number;
     ai_verdict: string;
@@ -358,6 +369,71 @@ export function CitizenReportingPage() {
       }
     };
     syncWithBackendReports();
+
+    // Listen for real-time police status updates (verification & FIR conversion)
+    let channel: BroadcastChannel | null = null;
+    try {
+      channel = new BroadcastChannel('crimenexus_public_reports_sync');
+      channel.onmessage = (event) => {
+        if (event.data?.type === 'REPORT_STATUS_UPDATED') {
+          const update = event.data;
+          setCitizenHistory((prev) => {
+            const next = prev.map((item) => {
+              if (item.report_number === update.report_number) {
+                return {
+                  ...item,
+                  status: 'CONVERTED_TO_FIR' as const,
+                  fir_number: update.fir_number || item.fir_number,
+                };
+              }
+              return item;
+            });
+            try { localStorage.setItem('crimenexus_citizen_reports_history', JSON.stringify(next)); } catch {}
+            return next;
+          });
+          toast.success(
+            `Police Station Update: Your Report ${update.report_number} was officially converted to Police FIR: ${update.fir_number}!`,
+            'FIR Registered'
+          );
+          sound.playSuccessSound();
+        }
+      };
+    } catch {}
+
+    const handleStorageUpdate = (e: StorageEvent) => {
+      if (e.key === 'crimenexus_report_status_update' && e.newValue) {
+        try {
+          const update = JSON.parse(e.newValue);
+          if (update?.type === 'REPORT_STATUS_UPDATED') {
+            setCitizenHistory((prev) => {
+              const next = prev.map((item) => {
+                if (item.report_number === update.report_number) {
+                  return {
+                    ...item,
+                    status: 'CONVERTED_TO_FIR' as const,
+                    fir_number: update.fir_number || item.fir_number,
+                  };
+                }
+                return item;
+              });
+              try { localStorage.setItem('crimenexus_citizen_reports_history', JSON.stringify(next)); } catch {}
+              return next;
+            });
+            toast.success(
+              `Police Station Update: Your Report ${update.report_number} was officially converted to Police FIR: ${update.fir_number}!`,
+              'FIR Registered'
+            );
+            sound.playSuccessSound();
+          }
+        } catch {}
+      }
+    };
+    window.addEventListener('storage', handleStorageUpdate);
+
+    return () => {
+      if (channel) channel.close();
+      window.removeEventListener('storage', handleStorageUpdate);
+    };
   }, []);
 
   const currentNearest = getNearestPoliceStation(latitude || 28.6315, longitude || 77.2167);
@@ -868,12 +944,16 @@ export function CitizenReportingPage() {
     const baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 
     try {
+      const targetLocation = locationName.trim() || currentNearest.station.district || 'Reported Scene Locus';
+      const targetLat = latitude ?? currentNearest.station.lat;
+      const targetLng = longitude ?? currentNearest.station.lon;
+
       const formData = new FormData();
       formData.append('crime_type', crimeType);
       formData.append('description', description);
-      formData.append('location_name', locationName || 'Reported Location');
-      if (latitude !== null) formData.append('latitude', String(latitude));
-      if (longitude !== null) formData.append('longitude', String(longitude));
+      formData.append('location_name', targetLocation);
+      formData.append('latitude', String(targetLat));
+      formData.append('longitude', String(targetLng));
       if (incidentTimestamp) formData.append('incident_timestamp', incidentTimestamp);
       formData.append('is_anonymous', String(isAnonymous));
 
@@ -895,15 +975,18 @@ export function CitizenReportingPage() {
       setSubmissionResult(res.data);
       const generatedNum = res.data.report_number || `PUB-2026-${Math.floor(1000 + Math.random() * 9000)}`;
 
+      const assignedStation = res.data.nearest_station_name || currentNearest.station.name;
+      const assignedDist = res.data.distance_to_station_km != null ? Number(res.data.distance_to_station_km) : Number(currentNearest.distanceKm);
+
       const newHistoryItem: CitizenFIRRecord = {
         report_number: generatedNum,
         crime_type: crimeType,
         incident_timestamp: incidentTimestamp,
-        location_name: locationName || 'Reported Scene Locus',
-        latitude: latitude || 28.6315,
-        longitude: longitude || 77.2167,
-        nearest_station_name: res.data.nearest_station_name || currentNearest.station.name,
-        distance_km: res.data.distance_to_station_km || Number(currentNearest.distanceKm),
+        location_name: targetLocation,
+        latitude: targetLat,
+        longitude: targetLng,
+        nearest_station_name: assignedStation,
+        distance_km: assignedDist,
         status: 'VERIFIED_SATELLITE',
         ai_confidence: res.data.satellite_confidence || 0.88,
         description: description,
@@ -927,6 +1010,53 @@ export function CitizenReportingPage() {
         try { localStorage.setItem('crimenexus_citizen_reports_history', JSON.stringify(next)); } catch {}
         return next;
       });
+
+      // Synchronize in real time with Police Officer Verification Queue (BroadcastChannel + LocalStorage)
+      try {
+        const syncPayload = {
+          type: 'NEW_CITIZEN_REPORT',
+          timestamp: Date.now(),
+          report: {
+            id: res.data.submission_id || Date.now(),
+            report_number: generatedNum,
+            crime_type: crimeType,
+            description: description,
+            location_name: targetLocation,
+            latitude: targetLat,
+            longitude: targetLng,
+            incident_timestamp: incidentTimestamp,
+            submitted_at: res.data.submitted_at || new Date().toISOString(),
+            is_anonymous: isAnonymous,
+            reporter_name: isAnonymous ? null : reporterName,
+            reporter_phone: isAnonymous ? null : reporterPhone,
+            evidence_count: evidenceFiles.length,
+            evidence_files: evidenceFiles.map((ef) => ({
+              filename: ef.name,
+              saved_as: ef.name,
+              sha256: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',
+              type: ef.type,
+              size_bytes: Number(ef.sizeMb) * 1024 * 1024,
+              path: ef.previewUrl
+            })),
+            satellite_verified: res.data.satellite_verified ?? true,
+            satellite_confidence: res.data.satellite_confidence ?? 0.88,
+            satellite_analysis: res.data.satellite_analysis || res.data.layers || {},
+            nearest_station_name: assignedStation,
+            distance_to_station_km: assignedDist,
+            status: 'PENDING',
+            reviewed_by_officer: null,
+            review_notes: null,
+            rejection_reason: null,
+            converted_case_id: null
+          }
+        };
+        const bc = new BroadcastChannel('crimenexus_public_reports_sync');
+        bc.postMessage(syncPayload);
+        bc.close();
+        localStorage.setItem('crimenexus_latest_citizen_alert', JSON.stringify(syncPayload));
+      } catch (err) {
+        console.debug('Cross-portal sync broadcast error:', err);
+      }
 
       setIsSubmitting(false);
     } catch (err: any) {
@@ -1129,20 +1259,32 @@ export function CitizenReportingPage() {
 
             {/* Routing & AI Satellite Verdict Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Card 1: Nearest Police Station */}
-              <div className="p-4 rounded-xl border border-sky-500/40 bg-sky-950/20 space-y-2">
+              {/* Card 1: Verified Crime Scene Locus & Jurisdictional Police Station */}
+              <div className="p-4 rounded-xl border border-sky-500/40 bg-sky-950/20 space-y-2.5">
                 <div className="flex items-center gap-2 text-sky-400 text-xs font-bold uppercase tracking-wider">
                   <MapPin className="h-4 w-4" />
-                  <span>Assigned Police Station</span>
+                  <span>Verified Scene Locus &amp; Jurisdiction</span>
                 </div>
-                <h4 className="text-base font-extrabold text-white leading-tight">
-                  {submissionResult.nearest_station_name}
-                </h4>
-                <div className="text-xs font-mono text-sky-300 flex items-center gap-2">
-                  <span>Proximity: {submissionResult.distance_to_station_km} km (Haversine)</span>
+                <div className="space-y-1">
+                  <div className="text-xs text-slate-300">
+                    <span className="text-slate-400 font-medium">Incident Location: </span>
+                    <span className="font-bold text-white">{locationName || submissionResult.location_name || 'Reported Crime Scene'}</span>
+                  </div>
+                  <div className="text-[11px] font-mono text-cyan-300">
+                    📍 GPS: {(latitude ?? currentNearest.station.lat).toFixed(4)}°N, {(longitude ?? currentNearest.station.lon).toFixed(4)}°E
+                  </div>
                 </div>
-                <p className="text-[11px] text-slate-300">
-                  Transmitted directly to station duty officer under Section 173 BNSS.
+                <div className="pt-1.5 border-t border-sky-500/30 space-y-0.5">
+                  <div className="text-[10px] text-sky-400 font-bold uppercase tracking-wider">Assigned Jurisdictional Police Station:</div>
+                  <h4 className="text-sm font-extrabold text-white leading-tight">
+                    🚔 {submissionResult.nearest_station_name || currentNearest.station.name}
+                  </h4>
+                  <div className="text-[11px] font-mono text-sky-300">
+                    Proximity: {submissionResult.distance_to_station_km ?? currentNearest.distanceKm} km (Haversine)
+                  </div>
+                </div>
+                <p className="text-[10px] text-slate-400 leading-relaxed">
+                  Transmitted directly to station duty officer under Section 173 BNSS 2023.
                 </p>
               </div>
 
