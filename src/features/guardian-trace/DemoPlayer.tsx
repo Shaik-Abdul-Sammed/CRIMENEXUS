@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Play,
   Pause,
@@ -407,7 +408,7 @@ export function DemoPlayer({ isOpen, onClose, onStepChange }: DemoPlayerProps) {
 
   // Compact Docked Bottom HUD mode (leaves map completely visible while demo runs)
   if (isDocked) {
-    return (
+    const dockedContent = (
       <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[999999] w-[95%] max-w-4xl bg-slate-950/95 border-2 border-emerald-500/70 rounded-2xl shadow-2xl backdrop-blur-md p-3.5 space-y-2 animate-in slide-in-from-bottom-2 duration-200">
         <div className="flex items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -489,11 +490,12 @@ export function DemoPlayer({ isOpen, onClose, onStepChange }: DemoPlayerProps) {
         </div>
       </div>
     );
+    return typeof document !== 'undefined' ? createPortal(dockedContent, document.body) : dockedContent;
   }
 
-  return (
-    <div className="fixed inset-0 z-[999999] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-hidden animate-in fade-in duration-200">
-      <div className="relative w-full max-w-5xl bg-slate-900 border-2 border-emerald-500/60 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+  const modalContent = (
+    <div className="fixed inset-0 z-[999999] bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-hidden animate-in fade-in duration-200">
+      <div className="relative w-full max-w-5xl bg-slate-900 border-2 border-emerald-500/60 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Top Header */}
         <div className="p-3.5 sm:p-4 border-b border-border/80 bg-slate-950 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -863,4 +865,6 @@ export function DemoPlayer({ isOpen, onClose, onStepChange }: DemoPlayerProps) {
       />
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }
