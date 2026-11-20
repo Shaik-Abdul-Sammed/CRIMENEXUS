@@ -102,6 +102,7 @@ def verify_audit_chain_integrity(db: Session) -> Dict[str, Any]:
     if not entries:
         return {
             "status": "VALID",
+            "chain_valid": True,
             "chain_length": 0,
             "message": "Ledger is initialized and empty.",
             "tampered": False
@@ -116,6 +117,7 @@ def verify_audit_chain_integrity(db: Session) -> Dict[str, Any]:
                          idx, entry.id, expected_prev_hash, entry.previous_hash)
             return {
                 "status": "CORRUPTED",
+                "chain_valid": False,
                 "chain_length": len(entries),
                 "tampered": True,
                 "broken_at_index": idx,
@@ -139,6 +141,7 @@ def verify_audit_chain_integrity(db: Session) -> Dict[str, Any]:
             logger.error("Data tampering detected at record ID %s! Hash mismatch.", entry.id)
             return {
                 "status": "TAMPERED",
+                "chain_valid": False,
                 "chain_length": len(entries),
                 "tampered": True,
                 "broken_at_index": idx,
@@ -150,6 +153,7 @@ def verify_audit_chain_integrity(db: Session) -> Dict[str, Any]:
 
     return {
         "status": "VERIFIED_AUTHENTIC",
+        "chain_valid": True,
         "chain_length": len(entries),
         "tampered": False,
         "latest_hash": entries[-1].current_hash,
