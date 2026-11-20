@@ -21,7 +21,7 @@ from app.services.analytics.critical_cases_engine import (
     get_critical_case_by_id,
     solve_critical_case,
 )
-from app.security.authentication import get_current_user, get_optional_current_user
+from app.security.authentication import get_current_user, get_optional_current_user, get_strict_current_user
 from app.models.user import User
 from app.database.postgres import SessionLocal, get_db
 from app.models.vehicle_sighting import VehicleSighting
@@ -88,7 +88,7 @@ def get_omni_trace_endpoint(
 
 
 @router.get("/data-lake", summary="Query 96-Source Data Lake Ingestion Volume & Critical Clues")
-def get_data_lake_clues(current_user: Optional[User] = Depends(get_optional_current_user)):
+def get_data_lake_clues(current_user: User = Depends(get_strict_current_user)):
     """
     Visualizes ingestion of all 96 digital clue sources across India (Telecom, IoT,
     Social Media, E-commerce, Utilities, and Finance), isolating the top smoking guns

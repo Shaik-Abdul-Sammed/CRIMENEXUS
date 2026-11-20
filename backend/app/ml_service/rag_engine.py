@@ -417,6 +417,9 @@ class RAGDraftEngine:
             "neutralized_patterns_count": len(neutralized_patterns)
         }
 
+    # Alias for red-team security audits and API conformance
+    sanitize_legal_prompt = sanitize_prompt_input
+
     def is_ollama_reachable(self) -> bool:
         """Checks whether the local Ollama daemon is reachable and responding."""
         try:
