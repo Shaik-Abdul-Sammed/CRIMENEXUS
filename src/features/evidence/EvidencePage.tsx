@@ -570,12 +570,26 @@ export function EvidencePage() {
   };
 
   const displayList = (liveItems.length > 0 ? liveItems : (storeEvidence as IngestedEvidenceItem[]) || []);
-  const filtered = displayList.filter(
-    (e) =>
-      e.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (e.evidenceNumber && e.evidenceNumber.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (e.source && e.source.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
+  const filtered = displayList.filter((e) => {
+    // 1. Type filter
+    if (typeFilter !== 'ALL' && e.type !== typeFilter) {
+      return false;
+    }
+    // 2. Search query filter
+    const q = searchTerm.toLowerCase().trim();
+    if (q) {
+      const matchTitle = (e.title || '').toLowerCase().includes(q);
+      const matchNum = (e.evidenceNumber || e.id || '').toLowerCase().includes(q);
+      const matchSource = (e.source || '').toLowerCase().includes(q);
+      const matchHash = (e.hash || '').toLowerCase().includes(q);
+      const matchRef = (e.sourceReference || '').toLowerCase().includes(q);
+      const matchDesc = ((e as any).description || '').toLowerCase().includes(q);
+      if (!matchTitle && !matchNum && !matchSource && !matchHash && !matchRef && !matchDesc) {
+        return false;
+      }
+    }
+    return true;
+  });
 
   return (
     <div className="space-y-6">

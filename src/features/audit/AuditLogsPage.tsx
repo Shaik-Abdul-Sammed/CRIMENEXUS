@@ -97,18 +97,45 @@ export function AuditLogsPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-xl border border-border bg-card">
-        <div className="w-full sm:w-80">
-          <Input
-            placeholder="Filter by user, action, target, or IP address..."
-            value={filterText}
-            onChange={(e) => setFilterText(e.target.value)}
-            icon={<Search className="h-4 w-4" />}
-          />
+      <div className="flex flex-col gap-3 p-4 rounded-xl border border-border bg-card">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="w-full sm:w-80">
+            <Input
+              placeholder="Filter by user, action, target, or IP address..."
+              value={filterText}
+              onChange={(e) => setFilterText(e.target.value)}
+              icon={<Search className="h-4 w-4" />}
+            />
+          </div>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono">
+            <ShieldCheck className="h-4 w-4 text-emerald-400" />
+            <span>Integrity Verification: SHA-256 Ledger Synchronized</span>
+          </div>
         </div>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono">
-          <ShieldCheck className="h-4 w-4 text-emerald-400" />
-          <span>Integrity Verification: SHA-256 Ledger Synchronized</span>
+
+        {/* Quick Action Chips */}
+        <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-border/50 text-[11px]">
+          <span className="text-muted-foreground font-bold mr-1">Quick Filter:</span>
+          {['ALL', 'LOGIN', 'MERGE', 'AI', 'EXPORT'].map((cat) => {
+            const isSelected = cat === 'ALL' ? filterText === '' : filterText.toUpperCase() === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => {
+                  sound.playClickSound();
+                  setFilterText(cat === 'ALL' ? '' : cat);
+                }}
+                className={`px-2.5 py-0.5 rounded-full border transition-all font-mono font-bold ${
+                  isSelected
+                    ? 'border-primary bg-primary/20 text-primary-foreground shadow-sm'
+                    : 'border-border bg-background hover:bg-muted/40 text-muted-foreground'
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
         </div>
       </div>
 

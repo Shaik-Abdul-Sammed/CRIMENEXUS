@@ -109,10 +109,10 @@ export function LoginPage() {
 
           <div className="space-y-2 border-l-2 border-primary/50 pl-4 py-1">
             <h2 className="text-base font-bold text-slate-100">
-              Multi-Source Criminal Relationship Discovery
+              Sovereign Crime Network Intelligence & Operations
             </h2>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Autonomous relationship extraction, Cytoscape network graph visualization, MapLibre spatial telemetry, and local RAG-assisted investigation discovery.
+              Real-time multi-source telemetry fusion (CDR, ANPR, Banking, FIR, IoT), Cytoscape syndicate knowledge graph, MapLibre tactical pursuit, and Section 63 BSA cryptographic evidence chain.
             </p>
           </div>
 

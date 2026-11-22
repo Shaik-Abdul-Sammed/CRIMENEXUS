@@ -331,3 +331,49 @@ export async function reverseGeocodeCoordinates(lat: number, lon: number): Promi
   const { location } = findClosestGazetteerLocation(lat, lon);
   return `Near ${location.name}, ${location.state} (${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E)`;
 }
+
+// ==============================================================================
+// 6. Instant Synchronous Gazetteer Resolver (Zero-Latency Text -> Coordinates)
+// ==============================================================================
+export function resolveLocationFromText(
+  text?: string | null
+): { lat: number; lon: number; name: string; nearestStation: NearestStationResult } | null {
+  if (!text || !text.trim()) return null;
+  const clean = text.trim().toLowerCase();
+
+  // 1. Direct match on Pan-India Police Stations
+  for (const stn of PAN_INDIA_POLICE_STATIONS) {
+    const sName = stn.name.toLowerCase();
+    const sShort = stn.shortName.toLowerCase();
+    const sDist = stn.district.toLowerCase();
+    if (clean.includes(sShort) || clean.includes(sDist) || clean.includes(stn.callsign.toLowerCase()) || sName.includes(clean)) {
+      const nearest = getNearestPoliceStation(stn.lat, stn.lon);
+      return {
+        lat: stn.lat,
+        lon: stn.lon,
+        name: stn.name,
+        nearestStation: nearest,
+      };
+    }
+  }
+
+  // 2. Direct match on Gazetteer Locations and Keywords
+  for (const loc of INDIAN_LOCATIONS_GAZETTEER) {
+    const lName = loc.name.toLowerCase();
+    const lFull = loc.fullName.toLowerCase();
+    const matchesKeyword = loc.keywords.some((k) => clean.includes(k) || k.includes(clean));
+
+    if (clean.includes(lName) || lFull.includes(clean) || matchesKeyword) {
+      const nearest = getNearestPoliceStation(loc.lat, loc.lon);
+      return {
+        lat: loc.lat,
+        lon: loc.lon,
+        name: loc.fullName,
+        nearestStation: nearest,
+      };
+    }
+  }
+
+  return null;
+}
+

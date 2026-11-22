@@ -70,6 +70,12 @@ export function TimelinePage() {
     });
   }, [sortedEvents, eventTypeFilter, searchQuery]);
 
+  // Reset active step and stop playback when filters or query change
+  useEffect(() => {
+    setActiveStep(0);
+    setIsPlaying(false);
+  }, [eventTypeFilter, searchQuery]);
+
   // Auto-replay chronological player timer
   useEffect(() => {
     if (!isPlaying || filteredEvents.length === 0) return;

@@ -27,7 +27,7 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export function Card({
   className,
-  collapsible = false,
+  collapsible = true,
   defaultCollapsed = false,
   closable = false,
   onToggleCollapse,
@@ -92,7 +92,7 @@ export function CardHeader({
   ...props
 }: CardHeaderProps) {
   const ctx = useCardContext();
-  const canCollapse = !hideToggle && (headerCollapsible ?? ctx?.collapsible);
+  const canCollapse = !hideToggle && (headerCollapsible ?? ctx?.collapsible ?? true);
 
   return (
     <div
@@ -111,17 +111,17 @@ export function CardHeader({
               e.stopPropagation();
               ctx.toggleCollapse();
             }}
-            className="text-xs text-muted-foreground hover:text-white px-2 py-1 rounded hover:bg-slate-800 transition-colors flex items-center gap-1 font-mono shrink-0 ml-2 select-none"
+            className="text-xs text-slate-400 hover:text-white px-2 py-0.5 rounded hover:bg-slate-800 transition-colors flex items-center gap-1 font-mono shrink-0 ml-2 select-none border border-slate-700/50 bg-slate-900/60"
             title={ctx.isCollapsed ? 'Expand Box' : 'Minimize Box'}
           >
             {ctx.isCollapsed ? (
               <>
-                <ChevronDown className="h-3.5 w-3.5" />
+                <ChevronDown className="h-3.5 w-3.5 text-cyan-400" />
                 <span>{collapseLabel ? `▼ ${collapseLabel}` : '▼ Expand'}</span>
               </>
             ) : (
               <>
-                <ChevronUp className="h-3.5 w-3.5" />
+                <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
                 <span>{collapseLabel ? `▲ ${collapseLabel}` : '▲ Minimize'}</span>
               </>
             )}

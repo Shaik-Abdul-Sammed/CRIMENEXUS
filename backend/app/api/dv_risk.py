@@ -19,6 +19,7 @@ class DVAssessmentRequest(BaseModel):
     affirmed_question_ids: List[str]
     children_involved: bool = False
 
+@router.get("/dv-risk", summary="DV Risk Index")
 @router.get("/dv-risk/health", summary="DV Risk Health Check")
 @router.get("/dv/health", summary="DV Health Check")
 def dv_health():

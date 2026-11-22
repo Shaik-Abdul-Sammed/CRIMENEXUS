@@ -15,6 +15,7 @@ class ThreatAssessmentRequest(BaseModel):
     active_distal_ids: List[str] = Field(default=[], description="List of active Distal Characteristic IDs")
     narrative: Optional[str] = ""
 
+@router.get("/threat-assessment", summary="Threat Assessment Index")
 @router.get("/threat-assessment/health", summary="Threat Assessment Health Check")
 @router.get("/threat/health", summary="Threat Health Check")
 def threat_assessment_health():

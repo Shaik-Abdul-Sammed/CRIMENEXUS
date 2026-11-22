@@ -26,6 +26,7 @@ class SARAnalysisRequest(BaseModel):
     entity_name: str
     transactions: List[TransactionItem]
 
+@router.get("/sar-analytics", summary="SAR Analytics Index")
 @router.get("/sar-analytics/health", summary="SAR Analytics Health Check")
 @router.get("/sar/health", summary="SAR Health Check")
 def sar_health():

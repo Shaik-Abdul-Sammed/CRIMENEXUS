@@ -1172,11 +1172,14 @@ export function LiveTrackingPage() {
 
   // Update police marker and dynamic distance badge position when activePoliceCoords or step changes
   useEffect(() => {
-    if (policeMarkerRef.current) {
+    const isValid = (c?: [number, number] | null): c is [number, number] =>
+      Array.isArray(c) && typeof c[0] === 'number' && !isNaN(c[0]) && typeof c[1] === 'number' && !isNaN(c[1]);
+
+    if (policeMarkerRef.current && isValid(activePoliceCoords)) {
       policeMarkerRef.current.setLngLat(activePoliceCoords);
     }
     const currentThief = GETAWAY_PATH[currentStep];
-    if (mapRef.current && mapRef.current.getSource('intercept-vector')) {
+    if (mapRef.current && mapRef.current.getSource('intercept-vector') && isValid(currentThief) && isValid(activePoliceCoords)) {
       (mapRef.current.getSource('intercept-vector') as maplibregl.GeoJSONSource).setData({
         type: 'Feature',
         properties: {},
@@ -1190,10 +1193,12 @@ export function LiveTrackingPage() {
       });
     }
 
-    if (distanceMarkerRef.current) {
+    if (distanceMarkerRef.current && isValid(currentThief) && isValid(activePoliceCoords)) {
       const midLon = (currentThief[0] + activePoliceCoords[0]) / 2;
       const midLat = (currentThief[1] + activePoliceCoords[1]) / 2;
-      distanceMarkerRef.current.setLngLat([midLon, midLat]);
+      if (!isNaN(midLon) && !isNaN(midLat)) {
+        distanceMarkerRef.current.setLngLat([midLon, midLat]);
+      }
       const distSpan = document.getElementById('live-vector-dist');
       if (distSpan) distSpan.innerText = isApprehended ? '0.0 km' : distanceToPolice !== null ? `${distanceToPolice} km` : '1.8 km';
       const etaSpan = document.getElementById('live-vector-eta');

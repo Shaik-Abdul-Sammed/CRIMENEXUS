@@ -313,7 +313,7 @@ export function DemoPlayer({ isOpen, onClose, onStepChange }: DemoPlayerProps) {
   const [voiceDispatchEnabled, setVoiceDispatchEnabled] = useState<boolean>(true);
   const [dossierPreviewOpen, setDossierPreviewOpen] = useState<boolean>(false);
   const [satelliteModalOpen, setSatelliteModalOpen] = useState<boolean>(false);
-  const [isDocked, setIsDocked] = useState<boolean>(false);
+  const [isDocked, setIsDocked] = useState<boolean>(true);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -449,15 +449,38 @@ export function DemoPlayer({ isOpen, onClose, onStepChange }: DemoPlayerProps) {
             <Button
               size="sm"
               variant="outline"
+              onClick={handleReplay}
+              className="h-8 px-2.5 text-xs font-bold border-slate-700 bg-slate-800 text-slate-300 hover:text-white flex items-center gap-1"
+              title="Replay from start"
+            >
+              <RotateCcw className="h-3 w-3" />
+            </Button>
+
+            <Button
+              size="sm"
+              onClick={() => {
+                sound.playSuccessChime();
+                setDossierPreviewOpen(true);
+              }}
+              className="h-8 px-2.5 text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white flex items-center gap-1 shadow-md shadow-cyan-950/40"
+              title="Preview Search Dossier (PDF)"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Dossier PDF</span>
+            </Button>
+
+            <Button
+              size="sm"
+              variant="outline"
               onClick={() => {
                 sound.playClickSound();
                 setIsDocked(false);
               }}
-              className="h-8 px-2.5 text-xs font-bold border-cyan-500/40 bg-cyan-950/30 text-cyan-300 hover:bg-cyan-900/50 flex items-center gap-1"
+              className="h-8 px-2.5 text-xs font-bold border-emerald-500/50 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-900/50 flex items-center gap-1"
               title="Expand Full Scenario Narrative & Milestones"
             >
               <Layers className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Full Screen</span>
+              <span className="hidden sm:inline">▲ Milestones (20)</span>
             </Button>
 
             <button
@@ -479,8 +502,10 @@ export function DemoPlayer({ isOpen, onClose, onStepChange }: DemoPlayerProps) {
           onClick={(e) => {
             const rect = e.currentTarget.getBoundingClientRect();
             const clickPos = (e.clientX - rect.left) / rect.width;
-            const targetSec = Math.round(clickPos * 180);
+            const targetSec = Math.max(0, Math.min(180, Math.round(clickPos * 180)));
             setCurrentSecond(targetSec);
+            const stepIdx = DEMO_STEPS.reduce((latest, s, i) => s.second <= targetSec ? i : latest, 0);
+            setActiveStepIndex(stepIdx);
           }}
         >
           <div
@@ -494,17 +519,24 @@ export function DemoPlayer({ isOpen, onClose, onStepChange }: DemoPlayerProps) {
   }
 
   const modalContent = (
-    <div className="fixed inset-0 z-[999999] bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-hidden animate-in fade-in duration-200">
-      <div className="relative w-full max-w-5xl bg-slate-900 border-2 border-emerald-500/60 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div
+      className="fixed inset-0 z-[999999] bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto animate-in fade-in duration-200"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          setIsDocked(true);
+        }
+      }}
+    >
+      <div className="relative w-full max-w-4xl bg-slate-900 border-2 border-emerald-500/60 rounded-2xl shadow-2xl overflow-hidden flex flex-col my-auto max-h-[85vh]">
         {/* Top Header */}
-        <div className="p-3.5 sm:p-4 border-b border-border/80 bg-slate-950 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="p-3 sm:p-3.5 border-b border-border/80 bg-slate-950 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-glow shrink-0">
-              <Sparkles className="h-5 w-5 animate-spin-slow" />
+              <Sparkles className="h-4 w-4 animate-spin-slow" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm sm:text-base font-black text-white tracking-wide truncate">
+                <h2 className="text-sm font-black text-white tracking-wide truncate">
                   Guardian Trace • 20-Stage Child Rescue Simulation
                 </h2>
                 <Badge className="bg-emerald-600 text-white font-extrabold text-[9px] animate-pulse shrink-0">
@@ -512,7 +544,7 @@ export function DemoPlayer({ isOpen, onClose, onStepChange }: DemoPlayerProps) {
                 </Badge>
               </div>
               <p className="text-[11px] text-slate-300 truncate">
-                Operation Aanya: Aanya Sharma (8) • 20 Real-Time Operational Intelligence Milestones (0s to 180s)
+                Operation Aanya: Aanya Sharma (8) • 20 Operational Milestones (0s to 180s)
               </p>
             </div>
           </div>
@@ -527,10 +559,10 @@ export function DemoPlayer({ isOpen, onClose, onStepChange }: DemoPlayerProps) {
                 setIsDocked(true);
               }}
               className="h-8 text-xs font-bold border-emerald-500/50 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-900/50 flex items-center gap-1.5"
-              title="Dock demo to bottom HUD to watch live map camera & pins"
+              title="Minimize to bottom HUD (View live map)"
             >
               <Navigation className="h-3.5 w-3.5 text-emerald-400" />
-              <span>View on Map</span>
+              <span>▼ Minimize to HUD</span>
             </Button>
 
             {/* Synthetic Voice Dispatch Narration Toggle */}
@@ -632,8 +664,10 @@ export function DemoPlayer({ isOpen, onClose, onStepChange }: DemoPlayerProps) {
           <div className="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden relative cursor-pointer" onClick={(e) => {
             const rect = e.currentTarget.getBoundingClientRect();
             const clickPos = (e.clientX - rect.left) / rect.width;
-            const targetSec = Math.round(clickPos * 180);
+            const targetSec = Math.max(0, Math.min(180, Math.round(clickPos * 180)));
             setCurrentSecond(targetSec);
+            const stepIdx = DEMO_STEPS.reduce((latest, s, i) => s.second <= targetSec ? i : latest, 0);
+            setActiveStepIndex(stepIdx);
           }}>
             <div
               className="h-full bg-gradient-to-r from-emerald-500 via-cyan-400 to-amber-400 transition-all duration-200 rounded-full"
@@ -669,19 +703,19 @@ export function DemoPlayer({ isOpen, onClose, onStepChange }: DemoPlayerProps) {
         </div>
 
         {/* Central Narrative Screen */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-3">
           {/* Active Milestone Card */}
           <div
-            className="p-5 rounded-2xl border-2 transition-all space-y-3 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 shadow-xl"
+            className="p-3.5 rounded-xl border-2 transition-all space-y-2 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 shadow-xl"
             style={{ borderColor: currentStep.color }}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div
-                  className="p-3 rounded-2xl border flex items-center justify-center text-white"
+                  className="p-2.5 rounded-xl border flex items-center justify-center text-white"
                   style={{ backgroundColor: `${currentStep.color}25`, borderColor: currentStep.color }}
                 >
-                  <StepIcon className="h-6 w-6 animate-pulse" />
+                  <StepIcon className="h-5 w-5 animate-pulse" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
@@ -692,31 +726,31 @@ export function DemoPlayer({ isOpen, onClose, onStepChange }: DemoPlayerProps) {
                       {(currentStep.confidence * 100).toFixed(0)}% Confidence
                     </Badge>
                   </div>
-                  <h3 className="text-lg font-black text-white mt-1">
+                  <h3 className="text-base font-black text-white mt-1">
                     {currentStep.title}
                   </h3>
-                  <div className="text-xs text-emerald-400 font-mono flex items-center gap-1.5 mt-0.5">
-                    <MapPin className="h-3.5 w-3.5" />
+                  <div className="text-xs text-emerald-400 font-mono flex items-center gap-1 mt-0.5">
+                    <MapPin className="h-3 w-3" />
                     <span>{currentStep.locationName}</span>
                   </div>
                 </div>
               </div>
 
               <div className="text-right font-mono text-xs text-slate-400 shrink-0">
-                <div className="font-bold text-white">Signal: {currentStep.source}</div>
+                <div className="font-bold text-white text-[11px]">Signal: {currentStep.source}</div>
                 <div className="text-[10px] text-slate-500">
                   [{currentStep.coords[1].toFixed(4)}°N, {currentStep.coords[0].toFixed(4)}°E]
                 </div>
               </div>
             </div>
 
-            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed bg-black/30 p-3.5 rounded-xl border border-white/5">
+            <p className="text-xs text-slate-200 leading-relaxed bg-black/30 p-2.5 rounded-lg border border-white/5">
               {currentStep.details}
             </p>
           </div>
 
           {/* Sequential 20-Feature Stepper Grid */}
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider font-mono">
                 20 Operational Intelligence Milestones (Click Any to Jump)
@@ -724,7 +758,7 @@ export function DemoPlayer({ isOpen, onClose, onStepChange }: DemoPlayerProps) {
               <span className="text-[10px] font-mono text-emerald-400 font-bold">100% WORM Verified</span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2 max-h-56 overflow-y-auto pr-1">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-1.5 max-h-36 sm:max-h-44 overflow-y-auto pr-1">
               {DEMO_STEPS.map((step, idx) => {
                 const isPassed = currentSecond >= step.second;
                 const isCurrent = activeStepIndex === idx;
@@ -786,7 +820,7 @@ export function DemoPlayer({ isOpen, onClose, onStepChange }: DemoPlayerProps) {
         </div>
 
         {/* Bottom Control Bar */}
-        <div className="p-4 border-t border-border/80 bg-slate-950 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="p-3 px-4 border-t border-border/80 bg-slate-950 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           <div className="flex items-center gap-2">
             <Button
               size="sm"
@@ -794,16 +828,16 @@ export function DemoPlayer({ isOpen, onClose, onStepChange }: DemoPlayerProps) {
                 sound.playClickSound();
                 setIsPlaying(!isPlaying);
               }}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 h-9 px-4"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 h-8 px-3.5"
             >
               {isPlaying ? (
                 <>
-                  <Pause className="h-4 w-4" />
+                  <Pause className="h-3.5 w-3.5" />
                   <span>Pause</span>
                 </>
               ) : (
                 <>
-                  <Play className="h-4 w-4 fill-current" />
+                  <Play className="h-3.5 w-3.5 fill-current" />
                   <span>Play Demo</span>
                 </>
               )}
@@ -813,10 +847,24 @@ export function DemoPlayer({ isOpen, onClose, onStepChange }: DemoPlayerProps) {
               size="sm"
               variant="outline"
               onClick={handleReplay}
-              className="h-9 text-xs font-bold border-slate-700 hover:bg-slate-800 text-slate-300 flex items-center gap-1.5"
+              className="h-8 text-xs font-bold border-slate-700 hover:bg-slate-800 text-slate-300 flex items-center gap-1.5"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Replay</span>
+            </Button>
+
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                sound.playClickSound();
+                setIsDocked(true);
+              }}
+              className="h-8 text-xs font-bold border-emerald-500/50 bg-emerald-950/30 text-emerald-300 hover:bg-emerald-900/50 flex items-center gap-1"
+              title="Minimize to bottom HUD"
+            >
+              <Navigation className="h-3.5 w-3.5" />
+              <span>Minimize to HUD</span>
             </Button>
           </div>
 

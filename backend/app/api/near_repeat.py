@@ -24,6 +24,7 @@ class NearRepeatRequest(BaseModel):
     spatial_bandwidth_m: float = 300.0
     temporal_window_days: int = 14
 
+@router.get("/near-repeat", summary="Near-Repeat Index")
 @router.get("/near-repeat/health", summary="Near-Repeat Health Check")
 def near_repeat_health():
     return {

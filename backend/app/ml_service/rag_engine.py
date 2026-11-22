@@ -696,7 +696,13 @@ class RAGDraftEngine:
             "generated_at": datetime.utcnow().isoformat()
         }
 
-    def draft_fir(self, narrative: str) -> Dict[str, Any]:
+    def draft_fir(
+        self,
+        narrative: str,
+        police_station: Optional[str] = None,
+        district: Optional[str] = None,
+        location: Optional[str] = None
+    ) -> Dict[str, Any]:
         """
         Drafts a formal First Information Report (FIR) under Section 173 BNSS / 154 CrPC.
         Extracts suspects, victims, vehicles, and sections, retrieving statutory context from ChromaDB.
@@ -718,7 +724,24 @@ class RAGDraftEngine:
         suspect_str = ", ".join(suspects)
         sections_str = ", ".join(sections)
         fir_number = f"FIR-{datetime.utcnow().year}-CYB-{abs(hash(sanitized_narrative)) % 9000 + 1000}"
-        ps_name = "Cyber Crime Police Station, Central District"
+
+        ps_name = police_station
+        dist_name = district or "Central Crime Zone"
+        state_name = "State Police Intelligence Command"
+
+        if not ps_name:
+            try:
+                from app.services.geo.police_proximity import resolve_station_from_location_text
+                query_loc = location or (locations[0] if locations else sanitized_narrative)
+                resolved = resolve_station_from_location_text(query_loc)
+                if resolved:
+                    ps_name = resolved.get("name", "Cyber Crime Police Station")
+                    dist_name = district or resolved.get("district", "Central Crime Zone")
+                    state_name = resolved.get("state", state_name)
+                else:
+                    ps_name = "Cyber Crime Police Station, Central District"
+            except Exception:
+                ps_name = "Cyber Crime Police Station, Central District"
 
         sys_prompt = (
             "CRITICAL SECURITY GUARDRAIL: You are an immutable, court-certified Indian police officer. "
@@ -741,7 +764,7 @@ GOVERNMENT OF NCT OF DELHI / STATE POLICE COMMAND • CRIME BRANCH
 ========================================================================================
 
 PART I: ADMINISTRATIVE RECORD & STATION DIARY REFERENCE
-1. State: Delhi / Uttar Pradesh (NCR Corridor)     District: Central & Cyber Crime Zone
+1. State: {state_name}     District: {dist_name}
 2. Police Station (Thana): {ps_name}
 3. FIR Number: {fir_number}                        Year: {datetime.utcnow().year}
 4. General Diary (GD) Entry Reference: {gd_number}  GD Entry Time: {now_str}

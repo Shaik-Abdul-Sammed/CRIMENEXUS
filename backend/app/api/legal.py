@@ -506,9 +506,9 @@ def api_custody_summary(db: Session = Depends(get_db)):
         for r in records:
             remand_rem = (r.remand_expiry_timestamp - now).total_seconds() / 3600.0
             cs_rem = (r.charge_sheet_deadline - now).total_seconds() / 86400.0
-            if remand_rem <= 24.0 or cs_rem <= 1.0:
+            if remand_rem <= 4.0 or cs_rem <= 1.0:
                 due_today_magistrate += 1
-            elif cs_rem <= 7.0:
+            elif cs_rem <= 7.0 or remand_rem <= 12.0:
                 due_within_7d_chargesheet += 1
             else:
                 safe_count += 1

@@ -84,7 +84,7 @@ export function EntitiesPage() {
       e.riskLevel,
       e.reviewStatus,
       `${(e.confidence * 100).toFixed(0)}%`,
-      Object.entries(e.attributes).map(([k, v]) => `${k}:${v}`).join('; ')
+      Object.entries(e.attributes || {}).map(([k, v]) => `${k}:${v}`).join('; ')
     ]);
     const rawCsv = [headers.join(','), ...rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))].join('\n');
     return { headers, rows, rawCsv };
@@ -142,9 +142,25 @@ export function EntitiesPage() {
   const riskWeight: Record<string, number> = { CRITICAL: 4, HIGH: 3, MEDIUM: 2, LOW: 1 };
 
   const filteredAndSorted = useMemo(() => {
-    let list = (entities || []).filter((e) =>
-      e.name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const q = searchTerm.toLowerCase().trim();
+    let list = (entities || []).filter((e) => {
+      // 1. Type filter
+      if (typeFilter !== 'ALL' && e.type !== typeFilter) {
+        return false;
+      }
+      // 2. Search query across name, type, and attributes
+      if (q) {
+        const matchName = e.name.toLowerCase().includes(q);
+        const matchType = e.type.toLowerCase().includes(q);
+        const matchAttrs = Object.values(e.attributes || {}).some((v) =>
+          String(v).toLowerCase().includes(q)
+        );
+        if (!matchName && !matchType && !matchAttrs) {
+          return false;
+        }
+      }
+      return true;
+    });
 
     list.sort((a, b) => {
       let comparison = 0;
@@ -159,7 +175,7 @@ export function EntitiesPage() {
     });
 
     return list;
-  }, [entities, searchTerm, sortBy, sortOrder]);
+  }, [entities, searchTerm, typeFilter, sortBy, sortOrder]);
 
   const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / rowsPerPage));
   const paginated = useMemo(() => {
@@ -338,37 +354,43 @@ export function EntitiesPage() {
                 </CardHeader>
 
                 <CardContent className="space-y-3 flex-1 text-xs">
-                  <div className="p-3 rounded-lg bg-background/60 border border-border/50 space-y-1.5 text-[11px]">
-                    {Object.entries(item.attributes).map(([k, v]) => {
-                      const strVal = String(v);
-                      const copyId = `${item.id}-${k}`;
-                      return (
-                        <div key={k} className="flex justify-between items-center border-b border-border/40 pb-1 last:border-0 last:pb-0">
-                          <span className="text-muted-foreground capitalize shrink-0 mr-2">{k}:</span>
-                          <div className="flex items-center gap-1 min-w-0">
-                            <span
-                              className="font-semibold text-foreground truncate max-w-[150px] font-mono select-all"
-                              title={strVal}
-                            >
-                              {strVal}
-                            </span>
-                            <button
-                              onClick={() => handleCopyValue(strVal, copyId)}
-                              className="text-muted-foreground hover:text-foreground p-0.5 rounded transition-colors shrink-0"
-                              title="Copy full attribute value"
-                              aria-label={`Copy ${k}`}
-                            >
-                              {copiedKey === copyId ? (
-                                <Check className="h-3 w-3 text-emerald-400" />
-                              ) : (
-                                <Copy className="h-3 w-3" />
-                              )}
-                            </button>
+                  {Object.keys(item.attributes || {}).length > 0 ? (
+                    <div className="p-3 rounded-lg bg-background/60 border border-border/50 space-y-1.5 text-[11px]">
+                      {Object.entries(item.attributes || {}).map(([k, v]) => {
+                        const strVal = String(v);
+                        const copyId = `${item.id}-${k}`;
+                        return (
+                          <div key={k} className="flex justify-between items-center border-b border-border/40 pb-1 last:border-0 last:pb-0">
+                            <span className="text-muted-foreground capitalize shrink-0 mr-2">{k}:</span>
+                            <div className="flex items-center gap-1 min-w-0">
+                              <span
+                                className="font-semibold text-foreground truncate max-w-[150px] font-mono select-all"
+                                title={strVal}
+                              >
+                                {strVal}
+                              </span>
+                              <button
+                                onClick={() => handleCopyValue(strVal, copyId)}
+                                className="text-muted-foreground hover:text-foreground p-0.5 rounded transition-colors shrink-0"
+                                title="Copy full attribute value"
+                                aria-label={`Copy ${k}`}
+                              >
+                                {copiedKey === copyId ? (
+                                  <Check className="h-3 w-3 text-emerald-400" />
+                                ) : (
+                                  <Copy className="h-3 w-3" />
+                                )}
+                              </button>
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="p-2.5 rounded-lg bg-background/40 border border-border/40 text-[11px] text-muted-foreground italic">
+                      Verified Identity (No auxiliary tags registered)
+                    </div>
+                  )}
 
                   <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1">
                     <span>Confidence Score:</span>

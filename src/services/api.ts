@@ -215,17 +215,18 @@ export const api = {
     await delay();
     let result = [...store.cases];
     if (query) {
-      const q = query.toLowerCase();
+      const q = query.toLowerCase().trim();
       result = result.filter(
         (c) =>
-          c.title.toLowerCase().includes(q) ||
-          c.caseNumber.toLowerCase().includes(q) ||
-          c.description.toLowerCase().includes(q) ||
-          c.tags.some((t) => t.toLowerCase().includes(q))
+          (c.title || '').toLowerCase().includes(q) ||
+          (c.caseNumber || '').toLowerCase().includes(q) ||
+          (c.description || '').toLowerCase().includes(q) ||
+          (c.crimeType || '').toLowerCase().includes(q) ||
+          (c.tags || []).some((t) => (t || '').toLowerCase().includes(q))
       );
     }
     if (status && status !== 'ALL') {
-      result = result.filter((c) => c.status === status);
+      result = result.filter((c) => (c.status || '').toUpperCase() === status.toUpperCase());
     }
     return result;
   },
@@ -314,7 +315,13 @@ export const api = {
     }
 
     await delay();
-    let result = store.evidence.filter((e) => e.caseId === caseId || caseId === 'ALL');
+    let result = store.evidence;
+    if (caseId && caseId !== 'ALL') {
+      const matchCase = store.evidence.filter((e) => e.caseId === caseId);
+      if (matchCase.length > 0) {
+        result = matchCase;
+      }
+    }
     if (typeFilter && typeFilter !== 'ALL') {
       result = result.filter((e) => e.type === typeFilter);
     }

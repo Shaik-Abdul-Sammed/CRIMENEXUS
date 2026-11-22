@@ -317,6 +317,14 @@ class GeospatialVerifier:
     # Layer 2: Nominatim Reverse Geocoding (with 24h Redis / In-Memory Cache)
     # ------------------------------------------------------------------
     def _reverse_geocode(self, lat: float, lon: float) -> Dict[str, Any]:
+        if lat is None or lon is None:
+            return {
+                "score": 0.5,
+                "source": "UNKNOWN_COORDINATES",
+                "display_name": "Reported Scene Locus",
+                "place_type": "urban",
+                "osm_tags": {}
+            }
         cache_key = f"osm:geo:{round(lat, 4)}:{round(lon, 4)}"
 
         # Check in-memory cache

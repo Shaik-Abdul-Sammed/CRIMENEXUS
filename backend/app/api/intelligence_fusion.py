@@ -55,6 +55,16 @@ def get_fusion_summary():
         "statutory_basis": "Section 63 Bharatiya Sakshya Adhiniyam 2023"
     }
 
+@router.get("/intelligence/fusion-search", summary="Conjunctive Fusion Search Status")
+@router.get("/intelligence-fusion/fusion-search", summary="Conjunctive Fusion Search Status")
+def get_fusion_search_status():
+    return {
+        "status": "OPERATIONAL",
+        "service": "Conjunctive Multi-Source Intelligence Fusion Search",
+        "supported_methods": ["GET", "POST"],
+        "data_sources": ["PostgreSQL", "Neo4j", "Redis Streams"]
+    }
+
 @router.post("/intelligence/fusion-search", response_model=FusionSearchResponse, summary="Cross-Source Conjunctive Fusion Search")
 @router.post("/intelligence-fusion/fusion-search", response_model=FusionSearchResponse, summary="Cross-Source Conjunctive Fusion Search")
 def fusion_search(payload: FusionSearchRequest):

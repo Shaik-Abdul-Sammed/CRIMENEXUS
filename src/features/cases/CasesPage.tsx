@@ -72,7 +72,7 @@ export function CasesPage() {
     toast.info('Polling National CCTNS & ICJS police gateway...', 'CCTNS Sync Initiated');
     try {
       const baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
-      await axios.post(`${baseURL}/cctns/poll`);
+      await axios.post(`${baseURL}/cctns/poll`, {}, { timeout: 8000 });
       queryClient.invalidateQueries({ queryKey: ['investigations'] });
       sound.playSuccessChime();
       toast.success(

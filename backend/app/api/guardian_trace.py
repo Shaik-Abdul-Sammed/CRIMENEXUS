@@ -615,6 +615,7 @@ def close_missing_person_case(
     }
 
 
+@router.get("/cases", summary="List Critical Missing Persons & Guardian Cases")
 @router.get("/critical-cases", summary="List Critical Missing Persons & Guardian Cases")
 def get_guardian_critical_cases(
     category: Optional[str] = Query(None, description="Category filter (e.g. CHILD_ABDUCTION, ELDER_DEMENTIA_RECOVERY, WITNESS_PROTECTION)"),

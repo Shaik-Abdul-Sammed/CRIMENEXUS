@@ -154,6 +154,12 @@ export function NetworkGraphPage() {
       return;
     }
 
+    if (!cy || cy.nodes().length < 2) {
+      toast.warning('Network graph requires at least 2 loaded nodes to compute link predictions.', 'Insufficient Graph Topology');
+      setPredictedLinksActive(false);
+      return;
+    }
+
     try {
       // Find Rajan or top kingpin node
       const rajanNode =

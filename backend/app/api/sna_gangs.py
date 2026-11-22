@@ -60,6 +60,7 @@ GANG_REGISTRY: Dict[str, Dict[str, Any]] = {
     }
 }
 
+@router.get("/sna-gangs", summary="SNA Gang Syndicates Index")
 @router.get("/sna-gangs/health", summary="SNA Gang Intervention Health Check")
 @router.get("/sna/health", summary="SNA Gang Health Check")
 def sna_health():

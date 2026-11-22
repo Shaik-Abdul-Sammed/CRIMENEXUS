@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import * as maplibregl from 'maplibre-gl';
@@ -56,6 +56,7 @@ import {
   getNearestPoliceStation,
   geocodeAddressQuery,
   reverseGeocodeCoordinates,
+  resolveLocationFromText,
   GeocodedPlace,
 } from '../../services/geocodingService';
 import {
@@ -598,7 +599,12 @@ export function CitizenReportingPage() {
     sound.playClickSound();
     const baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 
-    const targetLoc = quickLocation.trim() || currentNearest.station.district || 'Reported Scene Locus';
+    const quickMatch = resolveLocationFromText(quickLocation);
+    const targetLoc = quickLocation.trim() || quickMatch?.name || currentNearest.station.district || 'Reported Scene Locus';
+    const targetLat = quickMatch?.lat ?? currentNearest.station.lat;
+    const targetLon = quickMatch?.lon ?? currentNearest.station.lon;
+    const targetStation = quickMatch?.nearestStation?.station.name ?? currentNearest.station.name;
+    const targetDist = quickMatch?.nearestStation?.distanceKm ? Number(quickMatch.nearestStation.distanceKm) : Number(currentNearest.distanceKm);
     const genCode = `PUB-2026-${Math.floor(1000 + Math.random() * 9000)}`;
 
     const newRecord: CitizenFIRRecord = {
@@ -606,10 +612,10 @@ export function CitizenReportingPage() {
       crime_type: quickCrimeType,
       incident_timestamp: getInitialLocalDateTimeString(),
       location_name: targetLoc,
-      latitude: currentNearest.station.lat,
-      longitude: currentNearest.station.lon,
-      nearest_station_name: currentNearest.station.name,
-      distance_km: Number(currentNearest.distanceKm),
+      latitude: targetLat,
+      longitude: targetLon,
+      nearest_station_name: targetStation,
+      distance_km: targetDist,
       status: 'VERIFIED_SATELLITE',
       ai_confidence: 0.92,
       description: quickDesc.trim(),
@@ -635,8 +641,8 @@ export function CitizenReportingPage() {
       formData.append('crime_type', quickCrimeType);
       formData.append('description', quickDesc.trim());
       formData.append('location_name', targetLoc);
-      formData.append('latitude', String(currentNearest.station.lat));
-      formData.append('longitude', String(currentNearest.station.lon));
+      formData.append('latitude', String(targetLat));
+      formData.append('longitude', String(targetLon));
       formData.append('is_anonymous', 'false');
 
       const res = await axios.post(`${baseURL}/public/report/submit`, formData, {
@@ -728,7 +734,15 @@ State Police Intelligence Network • Citizen Sentinel Sovereign Gateway
     toast.success(`Downloaded official Section 173 BNSS receipt for ${record.report_number}.`, 'Receipt Saved');
   };
 
-  const currentNearest = getNearestPoliceStation(latitude || 28.6315, longitude || 77.2167);
+  const resolvedFromText = useMemo(() => resolveLocationFromText(locationName), [locationName]);
+  const effectiveLat = latitude ?? resolvedFromText?.lat ?? 28.6315;
+  const effectiveLon = longitude ?? resolvedFromText?.lon ?? 77.2167;
+  const currentNearest = useMemo(() => {
+    if (resolvedFromText && latitude == null) {
+      return resolvedFromText.nearestStation;
+    }
+    return getNearestPoliceStation(effectiveLat, effectiveLon);
+  }, [effectiveLat, effectiveLon, resolvedFromText, latitude]);
 
   // Initialize Interactive MapLibre Pin-Drop Map
   useEffect(() => {
@@ -844,6 +858,19 @@ State Police Intelligence Network • Citizen Sentinel Sovereign Gateway
   // Address Geocoding Input Handler with Debounced Autocomplete
   const handleAddressInputChange = (val: string) => {
     setLocationName(val);
+    const syncMatch = resolveLocationFromText(val);
+    if (syncMatch) {
+      setLatitude(syncMatch.lat);
+      setLongitude(syncMatch.lon);
+      setLocationSuccess(true);
+      if (markerRef.current) {
+        markerRef.current.setLngLat([syncMatch.lon, syncMatch.lat]);
+      }
+      if (mapRef.current) {
+        mapRef.current.flyTo({ center: [syncMatch.lon, syncMatch.lat], zoom: 14.5, duration: 600 });
+      }
+    }
+
     if (searchTimeoutRef.current) {
       clearTimeout(searchTimeoutRef.current);
     }
@@ -1236,9 +1263,10 @@ State Police Intelligence Network • Citizen Sentinel Sovereign Gateway
     const baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 
     try {
-      const targetLocation = locationName.trim() || currentNearest.station.district || 'Reported Scene Locus';
-      const targetLat = latitude ?? currentNearest.station.lat;
-      const targetLng = longitude ?? currentNearest.station.lon;
+      const resolved = resolveLocationFromText(locationName);
+      const targetLocation = locationName.trim() || resolved?.name || currentNearest.station.district || 'Reported Scene Locus';
+      const targetLat = latitude ?? resolved?.lat ?? currentNearest.station.lat;
+      const targetLng = longitude ?? resolved?.lon ?? currentNearest.station.lon;
 
       const formData = new FormData();
       formData.append('crime_type', crimeType);

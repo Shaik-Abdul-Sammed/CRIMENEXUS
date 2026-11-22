@@ -1,7 +1,8 @@
 {
   "name": "crimenexus-ai-intelligence",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.4.0",
+  "description": "Sovereign AI-Powered Crime Network Intelligence & Tactical Operations Platform for Indian Law Enforcement. Fuses multi-source telemetry, Section 63 BSA evidence compliance, and real-time syndicate unmasking under BNS, BNSS & BSA 2023.",
   "type": "module",
   "scripts": {
     "start": "bash run.sh",

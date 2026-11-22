@@ -185,20 +185,27 @@ def test_remand_alert_links_to_case(client: TestClient, auth_headers, test_case)
         "police_station": "Crime Branch Sector 20",
         "offenses": "Section 111 BNS (Organized Crime Syndicate)"
     }
-    response = client.post("/api/v1/legal/custody/start", json=payload, headers=auth_headers)
-    assert response.status_code == 200
-    data = response.json()
-    assert data["status"] == "TRACKING_STARTED"
-    assert data["case_id"] == test_case.case_number
+    try:
+        response = client.post("/api/v1/legal/custody/start", json=payload, headers=auth_headers)
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "TRACKING_STARTED"
+        assert data["case_id"] == test_case.case_number
 
-    # Verify in active custody countdown listing
-    res_active = client.get("/api/v1/legal/custody/active", headers=auth_headers)
-    assert res_active.status_code == 200
-    active_list = res_active.json()
-    matching = [c for c in active_list if c["case_id"] == test_case.case_number]
-    assert len(matching) > 0
-    assert matching[0]["suspect_name"] == "Kailash Verma"
-    assert matching[0]["statutory_law"] == "Sec 57 CrPC / Sec 58 BNSS 2023"
+        # Verify in active custody countdown listing
+        res_active = client.get("/api/v1/legal/custody/active", headers=auth_headers)
+        assert res_active.status_code == 200
+        active_list = res_active.json()
+        matching = [c for c in active_list if c["case_id"] == test_case.case_number]
+        assert len(matching) > 0
+        assert matching[0]["suspect_name"] == "Kailash Verma"
+        assert matching[0]["statutory_law"] == "Sec 57 CrPC / Sec 58 BNSS 2023"
+    finally:
+        try:
+            db.query(CustodyTracker).filter(CustodyTracker.case_id == test_case.case_number).delete()
+            db.commit()
+        except Exception:
+            pass
 
 
 def test_evidence_hash_survives_restart(client: TestClient, auth_headers, db, test_case):

@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { OmniTraceSatelliteModal } from '../../components/common/OmniTraceSatelliteModal';
+import { resolveLocationFromText } from '../../services/geocodingService';
 
 interface TimelineStage {
   id: string;
@@ -212,7 +213,9 @@ State Crime Branch & Cyber Operations
         const repNum = code.trim();
         const crime = localItem?.crime_type || 'Reported Incident';
         const loc = localItem?.location_name || 'Reported Scene Locus';
-        const stn = localItem?.nearest_station_name || 'District Headquarters Police Station';
+        const textMatch = resolveLocationFromText(loc);
+        const stn = localItem?.nearest_station_name || textMatch?.nearestStation?.station.name || 'District Headquarters Police Station';
+        const dist = localItem?.distance_km ?? (textMatch?.nearestStation?.distanceKm ? Number(textMatch.nearestStation.distanceKm) : 1.2);
         const time = localItem?.incident_timestamp || new Date().toISOString();
         const isFir = localItem?.status === 'CONVERTED_TO_FIR';
 
@@ -247,9 +250,9 @@ State Crime Branch & Cyber Operations
               id: 'STATION_ROUTED',
               label: 'Routed to Nearest Police Station',
               completed: true,
-              station: 'Connaught Place Police Station',
-              distance_km: 1.15,
-              description: 'Dispatched directly to station duty officer under Section 173 BNSS.'
+              station: stn,
+              distance_km: dist,
+              description: `Dispatched directly to ${stn} duty officer under Section 173 BNSS.`
             },
             {
               id: 'OFFICER_REVIEW',

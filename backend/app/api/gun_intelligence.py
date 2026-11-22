@@ -35,6 +35,7 @@ def gun_intelligence_health():
         "version": "1.0.0"
     }
 
+@router.get("/gun-intelligence", summary="CGIC Ballistics & Firearm Intelligence Index")
 @router.get("/gun-intelligence/traces", summary="Get Tracked Firearm Traces")
 def get_gun_traces():
     neo_traces = []

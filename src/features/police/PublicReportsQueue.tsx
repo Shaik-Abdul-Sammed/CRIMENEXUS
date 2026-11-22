@@ -698,13 +698,21 @@ export function PublicReportsQueue() {
 
   // Filtered List
   const filteredReports = (reports || []).filter((r) => {
-    const matchesSearch =
-      !searchTerm.trim() ||
-      r.report_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      r.crime_type.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      r.location_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      r.description.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesSearch;
+    // 1. Status filter
+    if (statusFilter !== 'ALL' && (r.status || '').toUpperCase() !== statusFilter.toUpperCase()) {
+      return false;
+    }
+    // 2. Search query filter
+    const q = searchTerm.trim().toLowerCase();
+    if (q) {
+      const matchesSearch =
+        (r.report_number || '').toLowerCase().includes(q) ||
+        (r.crime_type || '').toLowerCase().includes(q) ||
+        (r.location_name || '').toLowerCase().includes(q) ||
+        (r.description || '').toLowerCase().includes(q);
+      if (!matchesSearch) return false;
+    }
+    return true;
   });
 
   const totalPages = Math.max(1, Math.ceil(filteredReports.length / pageSize));
@@ -877,7 +885,11 @@ export function PublicReportsQueue() {
           {['ALL', 'PENDING', 'UNDER_REVIEW', 'VERIFIED', 'REJECTED'].map((st) => (
             <button
               key={st}
-              onClick={() => setStatusFilter(st)}
+              onClick={() => {
+                sound.playClickSound();
+                setStatusFilter(st);
+                setCurrentPage(1);
+              }}
               className={`px-2.5 py-1 rounded-lg border font-bold text-xs transition-colors shrink-0 ${
                 statusFilter === st
                   ? 'bg-primary text-primary-foreground border-primary shadow-sm'

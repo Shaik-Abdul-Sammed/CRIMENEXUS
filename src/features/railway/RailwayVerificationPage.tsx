@@ -566,7 +566,7 @@ LOCATION AT SCAN : KM 84 Marker near Jewar / Aligarh Outer (Speed: 92 km/h)
                 </span>
                 <span className="font-bold text-sky-300">
                   {verificationResult
-                    ? `${verificationResult.facialConfidence}% COSINE MATCH (${selectedScenario === 'FUGITIVE' ? 'RED LOC DETECTED' : 'CLEAR PASS'})`
+                    ? `${verificationResult.facialConfidence}% COSINE MATCH (${verificationResult.status === 'WANTED_FUGITIVE' ? 'RED LOC DETECTED' : verificationResult.status === 'NO_MATCH' ? 'NO MATCH FOUND' : 'CLEAR PASS'})`
                     : isScanning
                     ? `Matching Vector... ${scanProgress}%`
                     : 'Awaiting Optical Comparison'}

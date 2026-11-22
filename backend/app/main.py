@@ -161,9 +161,9 @@ is_production = (
 )
 
 app = FastAPI(
-    title="CRIMENEXUS API",
-    description="AI-Powered Crime Network Analysis & Multi-Source Intelligence Platform",
-    version="2.0.0",
+    title="CRIMENEXUS Law Enforcement Intelligence Platform",
+    description="Sovereign AI-Powered Crime Network Intelligence & Tactical Operations Platform for Indian Law Enforcement. Real-time multi-source telemetry fusion (CDR, ANPR, Banking, FIR, IoT), Section 63 BSA cryptographic evidence vault, 10 production ML engines, and statutory compliance under BNS, BNSS & BSA 2023.",
+    version="2.4.0",
     lifespan=lifespan,
     docs_url=None if is_production else "/docs",
     redoc_url=None if is_production else "/redoc",

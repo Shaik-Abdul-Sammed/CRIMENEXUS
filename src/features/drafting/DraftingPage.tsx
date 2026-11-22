@@ -25,6 +25,7 @@ import { Button } from '../../components/ui/Button';
 import { DocumentPreviewModal } from '../../components/common/DocumentPreviewModal';
 import { useToast } from '../../components/ui/Toast';
 import { translateText } from '../../services/translationService';
+import { resolveLocationFromText, PAN_INDIA_POLICE_STATIONS } from '../../services/geocodingService';
 
 type TabType = 'FIR' | 'CHARGE_SHEET' | 'BANK_NOTICE' | 'LOC';
 
@@ -103,6 +104,11 @@ export function DraftingPage() {
   const [searchParams] = useSearchParams();
   const initialCase = searchParams.get('case') || 'FIR-2026-DEL-8902';
   const initialSuspect = searchParams.get('suspect') || 'Rajan (Hawala Mastermind)';
+  const initialStation = searchParams.get('station') || searchParams.get('policeStation') || searchParams.get('nearestStation') || 'Cyber Crime Police Station, Sector 20';
+  const initialLocation = searchParams.get('location') || searchParams.get('locus') || 'Sector 20 Commercial Precinct';
+
+  const [firPoliceStation, setFirPoliceStation] = useState<string>(initialStation);
+  const [firLocation, setFirLocation] = useState<string>(initialLocation);
 
   const [activeTab, setActiveTab] = useState<TabType>(
     (searchParams.get('tab') as TabType) || 'FIR'
@@ -229,10 +235,10 @@ export function DraftingPage() {
 
       const analyzedFIRText = `FORM NO. 24.5 (UNDER SECTION 173 BNSS, 2023)
 FIRST INFORMATION REPORT (BILINGUAL VERNACULAR & STATUTORY RECORD)
-CRIME BRANCH SPECIAL INVESTIGATION CELL • NCT OF DELHI
+STATE POLICE COMMAND • CRIME INVESTIGATION DIVISION
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-1. DISTRICT: Central Crime Division     POLICE STATION: Cyber Cell, Sunlight Colony
-2. FIR NO: FIR-2026-CRIME-8812          DATE & TIME: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
+1. JURISDICTION / LOCUS: ${firLocation || 'Commercial Sector'}     POLICE STATION (THANA): ${firPoliceStation}
+2. FIR NO: FIR-2026-CRIME-${Math.floor(1000 + Math.random() * 9000)}          DATE & TIME: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
 3. ORIGINAL COMPLAINT LANGUAGE DETECTED: ${detectedLang}
 4. STATUTORY PENAL SECTIONS APPLICABLE (ALGORITHMIC ANALYSIS):
    ✓ Section 318(4) Bharatiya Nyaya Sanhita, 2023 (Cheating and Dishonestly Inducing Delivery of Property)
@@ -348,7 +354,11 @@ Badge: DL-POL-IO-8812`;
     try {
       const baseURL = getBaseURL();
       if (activeTab === 'FIR') {
-        const res = await axios.post(`${baseURL}/draft/fir`, { narrative: firNarrative });
+        const res = await axios.post(`${baseURL}/draft/fir`, {
+          narrative: firNarrative,
+          police_station: firPoliceStation,
+          location: firLocation,
+        });
         saveDraftForTab('FIR', res.data.draft_text, res.data);
       } else if (activeTab === 'CHARGE_SHEET') {
         const res = await axios.post(
@@ -518,6 +528,7 @@ CASE/ACCUSED: ${activeTab === 'BANK_NOTICE' ? bankAccount : locSuspect}
                             onClick={() => {
                               setSelectedScenarioId(sc.id);
                               setFirNarrative(sc.narrative);
+                              setFirPoliceStation(sc.station);
                             }}
                             className={`p-2 rounded-lg border text-left transition-all ${
                               isSelected
@@ -534,6 +545,40 @@ CASE/ACCUSED: ${activeTab === 'BANK_NOTICE' ? bankAccount : locSuspect}
                           </button>
                         );
                       })}
+                    </div>
+
+                    {/* Jurisdictional Thana & Incident Locus Selector */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3 p-2.5 rounded-xl border border-sky-500/30 bg-sky-950/20">
+                      <div>
+                        <label className="text-[10px] font-bold text-sky-300 uppercase tracking-wider block mb-1">
+                          🚔 Jurisdictional Police Station (Thana)
+                        </label>
+                        <input
+                          type="text"
+                          value={firPoliceStation}
+                          onChange={(e) => setFirPoliceStation(e.target.value)}
+                          placeholder="e.g. Vempalli PS (RK Valley), Sector 20 PS..."
+                          className="w-full h-8 px-2.5 rounded-lg border border-border bg-background text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-bold text-sky-300 uppercase tracking-wider block mb-1">
+                          📍 Incident Locus / City
+                        </label>
+                        <input
+                          type="text"
+                          value={firLocation}
+                          onChange={(e) => {
+                            setFirLocation(e.target.value);
+                            const match = resolveLocationFromText(e.target.value);
+                            if (match) {
+                              setFirPoliceStation(match.nearestStation.station.name);
+                            }
+                          }}
+                          placeholder="Type city or campus (e.g. RK Valley, Kurnool)..."
+                          className="w-full h-8 px-2.5 rounded-lg border border-border bg-background text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-mono"
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -873,8 +918,8 @@ CASE/ACCUSED: ${activeTab === 'BANK_NOTICE' ? bankAccount : locSuspect}
         textContent={generatedDraft}
         fileName={`CRIMENEXUS_Legal_Draft_${activeTab}_${Date.now()}.txt`}
         metadata={{
-          ioName: 'Inspector V. K. Sharma (Special Cell)',
-          policeStation: 'Cyber Crime Police Station, Sector 20',
+          ioName: 'Inspector Rajesh Varma (Special Crime Branch)',
+          policeStation: firPoliceStation,
           suspectName: activeTab === 'CHARGE_SHEET' ? chargeSheetAccused : 'Rajan & Associates',
           crimeType: activeTab === 'FIR' ? 'First Information Report under BNSS' : `${activeTab.replace('_', ' ')} Statutory Submission`,
           hash: '6b89c3140aef51bc38901234567890abcdef1234567890abcdef1234567890ab',

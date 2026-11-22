@@ -72,6 +72,11 @@ export function EntityResolutionPage() {
             Identify duplicate suspect profiles (e.g., &quot;Ramesh Kumar&quot; vs &quot;R. Kumar&quot;) with similarity scores and evidence matching.
           </p>
         </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <Badge variant="warning" className="text-xs px-3 py-1 font-mono font-bold border border-amber-500/40 bg-amber-500/15 text-amber-300">
+            {candidates?.filter((c) => c.status === 'PENDING').length || 0} Pending Reviews
+          </Badge>
+        </div>
       </div>
 
       <div className="flex items-center gap-3 p-4 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-300 text-xs">

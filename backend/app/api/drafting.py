@@ -20,6 +20,9 @@ def sanitize(text: Optional[str]) -> str:
 class DraftFIRRequest(BaseModel):
     narrative: str
     complainant_name: Optional[str] = None
+    police_station: Optional[str] = None
+    district: Optional[str] = None
+    location: Optional[str] = None
 
 
 class DraftChargeSheetRequest(BaseModel):
@@ -45,7 +48,12 @@ def draft_fir_endpoint(payload: DraftFIRRequest):
     if not clean_narrative:
         raise HTTPException(status_code=400, detail="Narrative text is required to draft an FIR.")
     engine = get_rag_engine()
-    return engine.draft_fir(clean_narrative)
+    return engine.draft_fir(
+        clean_narrative,
+        police_station=sanitize(payload.police_station) if payload.police_station else None,
+        district=sanitize(payload.district) if payload.district else None,
+        location=sanitize(payload.location) if payload.location else None
+    )
 
 
 @router.post("/charge-sheet/{case_id}", summary="AI-RAG Automated Drafting of Court Charge Sheet")

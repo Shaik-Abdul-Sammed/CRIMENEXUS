@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   FileText,
   Printer,
@@ -28,6 +28,16 @@ export function ReportsPage() {
 
   const filteredReports = reports?.filter((r) => filterType === 'ALL' || r.type === filterType);
   const selectedReport = filteredReports?.find((r) => r.id === selectedReportId) || filteredReports?.[0];
+
+  useEffect(() => {
+    if (filteredReports && filteredReports.length > 0) {
+      if (!filteredReports.some((r) => r.id === selectedReportId)) {
+        setSelectedReportId(filteredReports[0].id);
+      }
+    } else {
+      setSelectedReportId(null);
+    }
+  }, [filterType, filteredReports, selectedReportId]);
 
   const handleGenerate = () => {
     generateMutation.mutate(

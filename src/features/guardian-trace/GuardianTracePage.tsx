@@ -1613,7 +1613,7 @@ export function GuardianTracePage() {
 
           {/* Top-3 Predicted Next Locations */}
           <Card className="border border-emerald-500/40 bg-gradient-to-br from-card via-card to-emerald-950/20 shadow-xl">
-            <CardHeader className="pb-2 pt-3 px-4 flex flex-row items-center justify-between border-b border-border/60">
+            <CardHeader hideToggle className="pb-2 pt-3 px-4 flex flex-row items-center justify-between border-b border-border/60">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-emerald-400" />
                 <CardTitle className="text-xs font-black uppercase tracking-wider text-emerald-300">
@@ -1687,7 +1687,7 @@ export function GuardianTracePage() {
 
           {/* Sighting Feed with Multimodal Sensor Signal Filter Pills */}
           <Card className="border border-border/80 bg-card shadow-xl">
-            <CardHeader className="pb-2 pt-3 px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60">
+            <CardHeader hideToggle className="pb-2 pt-3 px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60">
               <div className="flex items-center gap-2">
                 <Radio className="h-4 w-4 text-cyan-400" />
                 <CardTitle className="text-xs font-bold uppercase tracking-wider text-foreground">
@@ -1775,7 +1775,7 @@ export function GuardianTracePage() {
 
           {/* Ground Search & Rescue Squads Live Grid */}
           <Card className="border border-border/80 bg-card shadow-xl">
-            <CardHeader className="pb-2 pt-3 px-4 flex flex-row items-center justify-between border-b border-border/60">
+            <CardHeader hideToggle className="pb-2 pt-3 px-4 flex flex-row items-center justify-between border-b border-border/60">
               <div className="flex items-center gap-2">
                 <Users className="h-4 w-4 text-primary" />
                 <CardTitle className="text-xs font-bold uppercase tracking-wider text-foreground">
@@ -1851,7 +1851,7 @@ export function GuardianTracePage() {
 
           {/* Transit Intercept Chokepoints Grid */}
           <Card className="border border-border/80 bg-card shadow-xl">
-            <CardHeader className="pb-2 pt-3 px-4 flex flex-row items-center justify-between border-b border-border/60">
+            <CardHeader hideToggle className="pb-2 pt-3 px-4 flex flex-row items-center justify-between border-b border-border/60">
               <div className="flex items-center gap-2">
                 <Bus className="h-4 w-4 text-amber-400" />
                 <CardTitle className="text-xs font-bold uppercase tracking-wider text-foreground">

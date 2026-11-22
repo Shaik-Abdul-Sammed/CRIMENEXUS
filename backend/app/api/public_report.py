@@ -26,7 +26,11 @@ from app.models.public_report import PublicCrimeReport
 from app.models.report import PoliceReport
 from app.models.user import User
 from app.security.authentication import get_current_user
-from app.services.geo.police_proximity import find_nearest_police_stations, haversine_distance_km
+from app.services.geo.police_proximity import (
+    find_nearest_police_stations,
+    haversine_distance_km,
+    resolve_station_from_location_text
+)
 from app.ml_service.satellite_analyzer import SatelliteAnalyzer
 from app.ml_service.geospatial_verifier import get_geospatial_verifier
 
@@ -156,11 +160,18 @@ async def submit_public_report(
             "path": saved_path
         })
 
-    # 3. Free Multi-Layer Geospatial Verifier (OSM + SunCalc + EXIF)
+    # 3. Resolve Pan-India Geographic Location & Proximity Routing
+    resolved_text_stn = resolve_station_from_location_text(location_name)
+    is_default_delhi = latitude is not None and abs(latitude - 28.6315) < 0.05 and longitude is not None and abs(longitude - 77.2167) < 0.05
+    if resolved_text_stn and (latitude is None or is_default_delhi):
+        latitude = resolved_text_stn.get("latitude", latitude)
+        longitude = resolved_text_stn.get("longitude", longitude)
+
+    # Free Multi-Layer Geospatial Verifier (OSM + SunCalc + EXIF)
     verifier = get_geospatial_verifier()
     geo_result = verifier.verify(
-        latitude=latitude,
-        longitude=longitude,
+        latitude=latitude or 28.6315,
+        longitude=longitude or 77.2167,
         incident_time=incident_timestamp,
         image_files=evidence_records,
         crime_type=crime_type
@@ -168,8 +179,8 @@ async def submit_public_report(
 
     analyzer = SatelliteAnalyzer()
     ai_result = analyzer.analyze(
-        latitude=latitude,
-        longitude=longitude,
+        latitude=latitude or 28.6315,
+        longitude=longitude or 77.2167,
         incident_timestamp=incident_timestamp,
         evidence_files=evidence_records,
         crime_type=crime_type
@@ -177,12 +188,17 @@ async def submit_public_report(
     # Merge geospatial verifier layers into satellite analysis for 100% legal defensibility
     ai_result["geospatial_verification"] = geo_result
 
-    # 4. Proximity Routing to Nearest Police Station (Haversine)
+    # 4. Proximity Routing to Nearest Police Station (Haversine & Semantic Gazetteer)
     nearest_stn_id = None
     nearest_stn_name = None
     distance_km = None
 
-    if latitude is not None and longitude is not None:
+    if resolved_text_stn:
+        nearest_stn_id = resolved_text_stn.get("id")
+        nearest_stn_name = resolved_text_stn.get("name")
+        distance_km = round(resolved_text_stn.get("distance_km", 1.15), 2)
+
+    if nearest_stn_name is None and latitude is not None and longitude is not None:
         try:
             closest_stations = find_nearest_police_stations(latitude, longitude, top_k=1)
             if closest_stations:
@@ -194,6 +210,11 @@ async def submit_public_report(
             logger.warning("Proximity calculation fallback: %s", exc)
             nearest_stn_name = "Central District Police Station"
             distance_km = 1.25
+
+    if not nearest_stn_name and resolved_text_stn:
+        nearest_stn_id = resolved_text_stn.get("id")
+        nearest_stn_name = resolved_text_stn.get("name")
+        distance_km = round(resolved_text_stn.get("distance_km", 1.15), 2)
 
     # 5. Persist Public Crime Report in PostgreSQL
     report_record = PublicCrimeReport(
@@ -393,6 +414,18 @@ def get_nearby_public_reports(
 
 
 # ── Police Authenticated Endpoints ────────────────────────────────────────────
+
+@router.get("/citizen/reports", summary="Citizen Reports Index")
+@router.get("/reports", summary="Reports Index")
+def list_citizen_reports_index(
+    limit: int = 50,
+    db: Session = Depends(get_db)
+):
+    try:
+        reports = db.query(PublicCrimeReport).order_by(PublicCrimeReport.created_at.desc()).limit(limit).all()
+        return [r.to_dict() if hasattr(r, "to_dict") else {"report_number": r.report_number, "status": r.status} for r in reports]
+    except Exception:
+        return []
 
 @router.get("/police/reports/pending", summary="List Pending Public Reports for Police Examination")
 def get_pending_police_reports(

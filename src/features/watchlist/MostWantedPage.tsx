@@ -235,9 +235,11 @@ export function MostWantedPage() {
         (suspect.station_id?.toLowerCase() || '').includes(selectedStation.toLowerCase());
 
       if (!matchesStation) return false;
+      const score = (suspect.risk_score != null && suspect.risk_score <= 1) ? suspect.risk_score * 100 : (suspect.risk_score || 0);
+      const isExtreme = score >= 90 || (suspect.danger_level || '').toUpperCase().includes('EXTREME') || (suspect.danger_level || '').toUpperCase().includes('CRITICAL');
       if (filterLevel === 'ALL') return matchesSearch;
-      if (filterLevel === 'EXTREME') return matchesSearch && suspect.risk_score >= 90;
-      if (filterLevel === 'HIGH') return matchesSearch && suspect.risk_score < 90;
+      if (filterLevel === 'EXTREME') return matchesSearch && isExtreme;
+      if (filterLevel === 'HIGH') return matchesSearch && !isExtreme;
       return matchesSearch;
     });
   }, [watchlist, searchQuery, filterLevel, selectedStation]);

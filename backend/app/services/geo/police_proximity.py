@@ -187,6 +187,57 @@ def find_nearest_police_stations(
     return scored_stations[:top_k]
 
 
+def resolve_station_from_location_text(location_name: Optional[str]) -> Optional[Dict[str, Any]]:
+    """
+    Zero-latency resolver that extracts geographic coordinates and nearest police station
+    from human-typed location strings (e.g. 'Kurnool', 'RGUKT RK Valley', 'Tirupati', 'Noida', 'Kadapa').
+    """
+    if not location_name or not location_name.strip():
+        return None
+
+    clean = location_name.strip().lower()
+
+    # 1. Check exact match in DEFAULT_CRITICAL_STATIONS
+    for stn in DEFAULT_CRITICAL_STATIONS:
+        s_name = stn["name"].lower()
+        s_dist = stn["district"].lower()
+        if s_dist in clean or clean in s_name or any(w in s_name for w in clean.split() if len(w) > 3):
+            return {
+                "name": stn["name"],
+                "police_station": stn["name"],
+                "id": stn["name"],
+                "state": stn["state"],
+                "district": stn["district"],
+                "latitude": stn["latitude"],
+                "longitude": stn["longitude"],
+                "distance_km": 1.15
+            }
+
+    # 2. Check gazetteer locations
+    for g in PAN_INDIA_GAZETTEER:
+        g_name = g["name"].lower()
+        g_dist = g["district"].lower()
+        if g_name in clean or clean in g_name or g_dist in clean:
+            closest = find_nearest_police_stations(g["lat"], g["lon"], top_k=1)
+            if closest:
+                res = dict(closest[0])
+                res["latitude"] = g["lat"]
+                res["longitude"] = g["lon"]
+                return res
+            return {
+                "name": f"{g['name']} Central Police Station",
+                "police_station": f"{g['name']} Central Police Station",
+                "id": f"{g['name']} Central Police Station",
+                "state": g["state"],
+                "district": g["district"],
+                "latitude": g["lat"],
+                "longitude": g["lon"],
+                "distance_km": 1.25
+            }
+
+    return None
+
+
 def calculate_osrm_route(
     start_lat: float,
     start_lon: float,
