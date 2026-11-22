@@ -127,7 +127,7 @@ export function DashboardPage() {
     smurfingFetchedRef.current = true;
     const baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
     axios
-      .get(`${baseURL}/analytics/smurfing`, { timeout: 10000 })
+      .get(`${baseURL}/analytics/smurfing`, { timeout: 20000 })
       .then((res) => {
         if (res.data?.alerts && res.data.alerts.length > 0) {
           // Filter out temporary test burst accounts and lock onto demo account ACC-HDFC-908122

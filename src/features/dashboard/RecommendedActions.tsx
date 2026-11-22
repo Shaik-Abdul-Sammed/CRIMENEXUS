@@ -91,7 +91,7 @@ export function RecommendedActions() {
       // Query primary seeded suspect by ID (ent-1) to generate dynamic actionable directives
       const targetSuspectId = 'ent-1';
       axios
-        .get(`${baseURL}/threats/risk-score/${targetSuspectId}`, { timeout: 10000 })
+        .get(`${baseURL}/threats/risk-score/${targetSuspectId}`, { timeout: 20000 })
         .then((res) => {
           const recs = res.data?.recommended_actions || res.data?.recommendations;
           if (recs && Array.isArray(recs)) {

@@ -100,8 +100,8 @@ export function RemandDeadlinesWidget() {
     try {
       const baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
       const [sumRes, actRes] = await Promise.all([
-        axios.get(`${baseURL}/legal/custody/summary`, { timeout: 3000 }),
-        axios.get(`${baseURL}/legal/custody/active`, { timeout: 3000 }),
+        axios.get(`${baseURL}/legal/custody/summary`, { timeout: 15000 }),
+        axios.get(`${baseURL}/legal/custody/active`, { timeout: 15000 }),
       ]);
       if (sumRes.data) setSummary(sumRes.data);
       if (actRes.data && Array.isArray(actRes.data) && actRes.data.length > 0) {

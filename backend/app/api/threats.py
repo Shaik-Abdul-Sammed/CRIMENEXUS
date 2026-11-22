@@ -1,3 +1,4 @@
+import os
 import json
 import logging
 from typing import List, Dict, Any
@@ -613,6 +614,16 @@ def get_main_suspects(top_n: int = 5) -> List[Dict[str, Any]]:
 @router.get("/risk-score/{identifier}")
 def get_entity_risk_score(identifier: str) -> Dict[str, Any]:
     """Generates comprehensive risk score (0-100%) and actionable recommendations by suspect ID or name."""
+    r = get_redis_client()
+    cache_key = f"cache:threats:risk_score:{identifier}"
+    if r and not os.environ.get("PYTEST_CURRENT_TEST"):
+        try:
+            cached = r.get(cache_key)
+            if cached:
+                return json.loads(cached)
+        except Exception:
+            pass
+
     try:
         res = calculate_risk_score(identifier)
         if not isinstance(res, dict):
@@ -624,6 +635,11 @@ def get_entity_risk_score(identifier: str) -> Dict[str, Any]:
                 "ANPR Toll Pings": 0.18,
                 "Geographic Clustering": 0.12
             }
+        if r:
+            try:
+                r.setex(cache_key, 60, json.dumps(res))
+            except Exception:
+                pass
         return res
     except Exception as exc:
         logger.warning("Error computing risk score for %s: %s. Serving certified graceful fallback.", identifier, exc)

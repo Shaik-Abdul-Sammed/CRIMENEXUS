@@ -60,8 +60,8 @@ export function getShiftToken(): string | null {
   }
 }
 
-// Globally enforce 10-second request timeout across all Axios requests
-axios.defaults.timeout = 10000;
+// Globally enforce 20-second request timeout across all Axios requests
+axios.defaults.timeout = 20000;
 
 // Attach hardware terminal device binding and shift authorization to outgoing Axios requests
 axios.interceptors.request.use((config) => {

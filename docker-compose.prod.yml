@@ -61,7 +61,7 @@ services:
       dockerfile: Dockerfile
     container_name: crimenexus_backend_prod
     restart: always
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --timeout-worker-healthcheck 60 --timeout-graceful-shutdown 15
     # ZERO-TRUST: Internal network only, all traffic routed exclusively through reverse proxy
     expose:
       - "8000"
@@ -98,7 +98,7 @@ services:
       resources:
         limits:
           cpus: '2.0'
-          memory: 2048M
+          memory: 3072M
         reservations:
           cpus: '0.5'
           memory: 512M

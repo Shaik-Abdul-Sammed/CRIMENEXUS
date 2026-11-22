@@ -37,7 +37,7 @@ export function LiveIngestionWidget() {
 
     try {
       const baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
-      const res = await axios.get(`${baseURL}/streaming/stats`, { timeout: 3000 });
+      const res = await axios.get(`${baseURL}/streaming/stats`, { timeout: 15000 });
       if (res.data) {
         setStats(res.data);
         isOfflineRef.current = false;
