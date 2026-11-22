@@ -119,8 +119,6 @@ export function App() {
                 <Route path="/timeline" element={<TimelinePage />} />
                 <Route path="/map" element={<MapIntelligencePage />} />
                 <Route path="/map-intelligence" element={<Navigate to="/map" replace />} />
-                <Route path="/live-tracking" element={<LiveTrackingPage />} />
-                <Route path="/tracking" element={<Navigate to="/live-tracking" replace />} />
                 {/* Core Tactical & Intelligence Modules */}
                 <Route path="/live-tracking" element={<LiveTrackingPage />} />
                 <Route path="/tracking" element={<Navigate to="/live-tracking" replace />} />
