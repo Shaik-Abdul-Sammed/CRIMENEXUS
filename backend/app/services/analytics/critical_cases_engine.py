@@ -576,7 +576,10 @@ ADDITIONAL_CATEGORIES = [
     ("SYNDICATE_EVASION", "Multi-State Sleeper Bus Cash Mule Intercept", "Jaipur-Delhi Highway Shajahanpur Border", [76.3500, 27.9000], [76.8000, 28.2000]),
     ("CYBER_KIDNAPPING", "Cryptocurrency Key Coercion in Isolated Farmhouse", "Chattarpur Farms Enclave, South Delhi", [77.1800, 28.5000], [77.1000, 28.4500]),
     ("ELDER_DEMENTIA_RECOVERY", "Elderly Woman Wandering onto Active Metro Rail Track", "Bengaluru East Indiranagar Metro Station", [77.6400, 12.9780], [77.6100, 12.9600]),
-    ("DECOY_VEHICLE_SWAP", "Illegal Firearm Interstate Courier Plate Switch", "Yamuna Expressway to Agra Ring Road", [77.4000, 28.2000], [78.0000, 27.1000])
+    ("DECOY_VEHICLE_SWAP", "Illegal Firearm Interstate Courier Plate Switch", "Yamuna Expressway to Agra Ring Road", [77.4000, 28.2000], [78.0000, 27.1000]),
+    ("TRANSNATIONAL_GULF_INTERDICTION", "Operation Desert Mirage: Indo-Dubai Hawala & Gold Smurfing Interdiction", "Deira Gold Souk & Al Sabkha Hub, Dubai, UAE", [55.2990, 25.2690], [72.8290, 18.9520]),
+    ("AUTONOMOUS_PATROL_DRONE", "SkyDome Autonomous Drone-in-a-Box & Ghaith Smart Patrol Hot-Pursuit", "Sheikh Zayed Road Financial Corridor, Dubai", [55.2750, 25.2050], [55.3800, 24.9500]),
+    ("SMART_POLICE_STATION", "Smart Police Station (SPS) Unmanned Forensic Kiosk Interdiction", "City Walk Smart Police Station (SPS), Dubai", [55.2600, 25.2070], [55.1400, 25.0800])
 ]
 
 for idx, (cat, name, locus, origin, dest) in enumerate(ADDITIONAL_CATEGORIES, start=11):
@@ -584,15 +587,31 @@ for idx, (cat, name, locus, origin, dest) in enumerate(ADDITIONAL_CATEGORIES, st
     mid_lon = (origin[0] + dest[0]) / 2
     mid_lat = (origin[1] + dest[1]) / 2
     
+    is_gulf = idx in (31, 32, 33)
+    
+    jurisdiction = (
+        "Dubai Police General HQ (CID/AML) & Enforcement Directorate (ED) Mumbai" if idx == 31
+        else "Dubai Police Operations Command & AI Department (Oyoon Network)" if idx == 32
+        else "Dubai Police Smart Police Stations (SPS) Command & Interpol Liaison" if idx == 33
+        else f"State Police Inter-Agency Command & {locus.split(',')[0]}"
+    )
+    
+    suspect_name = (
+        "Sourabh Chandrakar Syndicate / Hawala Operator Al-Mirqab & Bullion Mules" if idx == 31
+        else "Armed Luxury Vehicle Hijacking Crew & High-Value Cargo Interceptors" if idx == 32
+        else "Cyber-Extortion Blackmail Courier attempting identity credential spoofing" if idx == 33
+        else f"Target Entity / Suspect-{case_num} ({cat.replace('_', ' ').title()})"
+    )
+    
     CRITICAL_CASES_CORPUS.append({
         "case_id": f"CRIT-CASE-{case_num}",
         "title": name,
         "category": cat,
-        "severity": "CRITICAL_FLASH_RED" if idx <= 22 else "HIGH",
-        "jurisdiction": f"State Police Inter-Agency Command & {locus.split(',')[0]}",
-        "suspect_or_victim": f"Target Entity / Suspect-{case_num} ({cat.replace('_', ' ').title()})",
+        "severity": "CRITICAL_FLASH_RED" if (idx <= 22 or is_gulf) else "HIGH",
+        "jurisdiction": jurisdiction,
+        "suspect_or_victim": suspect_name,
         "origin_location": locus,
-        "destination_target": f"Transit Corridor Terminal #{case_num}",
+        "destination_target": f"Transnational Terminal #{case_num}" if is_gulf else f"Transit Corridor Terminal #{case_num}",
         "origin_coords": origin,
         "destination_coords": dest,
         "route_corridor": [
@@ -603,39 +622,74 @@ for idx, (cat, name, locus, origin, dest) in enumerate(ADDITIONAL_CATEGORIES, st
             dest
         ],
         "intercept_point": {
-            "name": f"Tactical Interdiction Checkpoint #{case_num} ({locus})",
+            "name": (
+                "Dubai Int Airport (DXB) Cargo Gate & Mumbai Air Cargo Cordon" if idx == 31
+                else "Sheikh Zayed Road Interchange 4 SkyDome Drone Intercept Node" if idx == 32
+                else "Al Wasl Road Smart Patrol Cordon Node" if idx == 33
+                else f"Tactical Interdiction Checkpoint #{case_num} ({locus})"
+            ),
             "coords": [mid_lon, mid_lat],
-            "eta_minutes": round(10.0 + (idx * 0.4), 1),
-            "recommended_unit": f"Special Task Force Tactical Interceptor Unit #{case_num}"
+            "eta_minutes": round(1.2 + (idx % 2) * 0.6, 1) if is_gulf else round(10.0 + (idx * 0.4), 1),
+            "recommended_unit": (
+                "Dubai Police CID AML Section + ED Mumbai Zonal" if idx == 31
+                else "Dubai Police Ghaith Patrol Unit 01 + SkyDome Pod 04" if idx == 32
+                else "Dubai Police SPS Response Team + Virtual AI Officer" if idx == 33
+                else f"Special Task Force Tactical Interceptor Unit #{case_num}"
+            )
         },
         "failure_analysis_100_cases": {
-            "modus_operandi": f"Perpetrators exploit jurisdictional boundary friction along {locus}, deploying RF jamming or physical switches to decouple vehicle from digital telemetry.",
-            "conventional_policing_failures": "Manual wireless broadcasts suffer 15-30 minute propagation delays; lack of real-time satellite radar leaves nocturnal movements completely undetected.",
-            "future_vulnerabilities": "Adoption of dynamic digital spoofing, disposable identities, and unmonitored rural peripheral routes."
+            "modus_operandi": (
+                "Syndicate launders illegal betting and fraud profits via Deira gold bullion smurfing, splitting AED into sub-threshold cash transfers and utilizing fake diamond courier flights between DXB and BOM." if idx == 31
+                else "Fugitives in modified luxury sports cars deploy electronic counter-measures and speed at >180 km/h along peripheral desert highways to outrun terrestrial patrol cruisers." if idx == 32
+                else "Fugitive attempted to query an official case clearance at an unmanned SPS kiosk using a forged synthetic identity passport to verify whether an Interpol Red Notice had been filed." if idx == 33
+                else f"Perpetrators exploit jurisdictional boundary friction along {locus}, deploying RF jamming or physical switches to decouple vehicle from digital telemetry."
+            ),
+            "conventional_policing_failures": (
+                "Cross-border mutual legal assistance treaties (MLAT) take months to execute; manual customs inspections miss fragmented 24k gold grain concealment." if idx == 31
+                else "Standard terrestrial pursuit cruisers face safety hazards at >160 km/h in civilian traffic, while manual dispatch radio delays average 12-18 minutes." if idx == 32
+                else "Traditional manned police stations allow suspicious individuals to spot uniformed personnel and flee before biometric confirmation." if idx == 33
+                else "Manual wireless broadcasts suffer 15-30 minute propagation delays; lack of real-time satellite radar leaves nocturnal movements completely undetected."
+            ),
+            "future_vulnerabilities": (
+                "Use of quantum-resistant encrypted ad-hoc drone swarms, untraceable privacy coins, and synthetic silicone face prosthetics to fool optical cameras." if is_gulf
+                else "Adoption of dynamic digital spoofing, disposable identities, and unmonitored rural peripheral routes."
+            )
         },
         "omni_trace_solution": {
-            "sensor_fusion_layers": [
-                "Multi-Spectral Satellite Imagery (Sentinel-2 / SAR Radar): Verifies physical ground truth and obstacle avoidance.",
-                "Automated Cellular Timing Advance Triangulation: Locates emitter to within 10 meters.",
-                "ANPR Optical Re-Identification: Cross-references make, model, color, and unique vehicle body markers."
-            ],
-            "satellite_sensor": "Sentinel-1A SAR / Optical Hybrid Sensor Pass",
+            "sensor_fusion_layers": (
+                [
+                    "Oyoon AI Multi-Camera Facial Recognition: Real-time 99.4% biometric matching against Interpol Red/Blue Notices across 10,000+ feeds.",
+                    "Dubai SkyDome Autonomous Drone-in-a-Box: Rapid deployment reaching incident perimeter within 72 seconds with thermal infrared targeting.",
+                    "Ghaith Smart Patrol 360° AI Sensor Array: Onboard 12-plate/s ANPR scanning and AI passenger count verification."
+                ] if is_gulf else [
+                    "Multi-Spectral Satellite Imagery (Sentinel-2 / SAR Radar): Verifies physical ground truth and obstacle avoidance.",
+                    "Automated Cellular Timing Advance Triangulation: Locates emitter to within 10 meters.",
+                    "ANPR Optical Re-Identification: Cross-references make, model, color, and unique vehicle body markers."
+                ]
+            ),
+            "satellite_sensor": "DubaiSat-2 / Sentinel-1A SAR C-Band Synthetic Aperture" if is_gulf else "Sentinel-1A SAR / Optical Hybrid Sensor Pass",
             "radar_cross_section_db": round(14.0 + (idx % 7), 1),
             "rf_snr_db": round(19.0 + (idx % 5), 1),
             "confidence_score": round(96.0 + (idx % 4) * 0.9, 1)
         },
         "escape_encapsulation_solution": {
-            "voronoi_cordon_nodes": 6,
-            "automated_roadblock_trigger": f"Automated highway drop-gate and naka barrier deployment dispatched under Section 107/111 BNSS.",
-            "containment_radius_km": round(10.0 + (idx * 0.5), 1),
-            "containment_time_minutes": round(9.0 + (idx * 0.3), 1),
-            "admissibility_mandate": "Certified Court-Ready Interdiction Record (Section 65B BNSS)."
+            "voronoi_cordon_nodes": 8 if is_gulf else 6,
+            "automated_roadblock_trigger": (
+                "Smart Traffic Signal Preemption & Automated Tyre-Deflation Stinger Barricades triggered via Dubai Police Oyoon Command." if is_gulf
+                else f"Automated highway drop-gate and naka barrier deployment dispatched under Section 107/111 BNSS."
+            ),
+            "containment_radius_km": round(4.5 + (idx % 3) * 0.8, 1) if is_gulf else round(10.0 + (idx * 0.5), 1),
+            "containment_time_minutes": round(1.8 + (idx % 2) * 0.5, 1) if is_gulf else round(9.0 + (idx * 0.3), 1),
+            "admissibility_mandate": (
+                "UAE Federal Decree-Law No. (20) of 2018 / Section 65B BNSS Statutory Evidence Certificate Pre-Generated." if is_gulf
+                else "Certified Court-Ready Interdiction Record (Section 65B BNSS)."
+            )
         },
         "guardian_trace_solution": {
             "golden_hour_urgency": max(85, 99 - idx),
-            "transit_lockdown_status": "INTER_AGENCY_CORDON_ACTIVE",
+            "transit_lockdown_status": "SKYDOME_DRONE_AIRBORNE_AIRSPACE_SEALED" if is_gulf else "INTER_AGENCY_CORDON_ACTIVE",
             "citizen_alert_radius_km": round(4.0 + (idx % 5), 1),
-            "safeguard_status": "REAL_WORLD_PREDICTIVE_INTERCEPT_ARMED"
+            "safeguard_status": "OYOON_AI_BIOMETRIC_LOCK_ACTIVE" if is_gulf else "REAL_WORLD_PREDICTIVE_INTERCEPT_ARMED"
         }
     })
 

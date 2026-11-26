@@ -20,6 +20,8 @@ interface AlertItem {
   time: string;
   severity: string;
   confidence: number;
+  hub?: string;
+  details?: string;
 }
 
 interface ANPRItem {
@@ -30,6 +32,7 @@ interface ANPRItem {
   flag: string;
   speed: string;
   timestamp: string;
+  hub?: string;
 }
 
 interface CDRItem {
@@ -41,6 +44,7 @@ interface CDRItem {
   lon: number;
   cell_azimuth: string;
   timestamp: string;
+  hub?: string;
 }
 
 interface MarkerItem {
@@ -50,10 +54,12 @@ interface MarkerItem {
   lon: number;
   type: string;
   status: string;
+  hub?: string;
 }
 
 interface RTCCSnapshot {
   timestamp: string;
+  hub?: string;
   alerts: AlertItem[];
   anpr: ANPRItem[];
   cdr: CDRItem[];
@@ -64,14 +70,15 @@ export const RTCCDashboard: React.FC = () => {
   const [data, setData] = useState<RTCCSnapshot | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'ALL' | 'ALERTS' | 'ANPR' | 'CDR'>('ALL');
-  const [dispatchUnit, setDispatchUnit] = useState<string>('PCR-EAGLE-09');
+  const [selectedHub, setSelectedHub] = useState<'ALL' | 'DELHI' | 'DUBAI'>('ALL');
+  const [dispatchUnit, setDispatchUnit] = useState<string>('GHAITH-PATROL-01');
   const [dispatchSuccess, setDispatchSuccess] = useState<string | null>(null);
 
   const fetchSnapshot = async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api/v1/rtcc/events');
+      const url = selectedHub === 'ALL' ? '/api/v1/rtcc/events' : `/api/v1/rtcc/events?hub=${selectedHub}`;
+      const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       setData(json);
@@ -87,7 +94,7 @@ export const RTCCDashboard: React.FC = () => {
     fetchSnapshot();
     const interval = setInterval(fetchSnapshot, 10000);
     return () => clearInterval(interval);
-  }, []);
+  }, [selectedHub]);
 
   const handleDispatch = async (incidentId: string, location: string) => {
     try {
@@ -126,8 +133,60 @@ export const RTCCDashboard: React.FC = () => {
             </h1>
           </div>
           <p className="text-sm text-muted-foreground mt-1 line-clamp-2 break-words">
-            Unified live situational awareness command center fusing real-time alert feeds, ANPR hotlist scans, cellular CDR azimuths, and geospatial tactical telemetry.
+            Unified live situational awareness command center fusing real-time alert feeds, ANPR hotlist scans, cellular CDR azimuths, Dubai Police Oyoon AI multi-camera biometrics, and SkyDome autonomous drone telemetry.
           </p>
+
+          {/* Hub Selector & Unit Configuration */}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mr-1">Command Hub:</span>
+            <div className="inline-flex rounded-lg border border-border bg-card/60 p-0.5">
+              <button
+                onClick={() => setSelectedHub('ALL')}
+                className={`px-3 py-1 rounded-md text-xs font-semibold transition-all ${
+                  selectedHub === 'ALL'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                All Combined Feeds
+              </button>
+              <button
+                onClick={() => setSelectedHub('DELHI')}
+                className={`px-3 py-1 rounded-md text-xs font-semibold transition-all ${
+                  selectedHub === 'DELHI'
+                    ? 'bg-amber-600 text-white shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                🇮🇳 Delhi NCR Hub
+              </button>
+              <button
+                onClick={() => setSelectedHub('DUBAI')}
+                className={`px-3 py-1 rounded-md text-xs font-semibold transition-all ${
+                  selectedHub === 'DUBAI'
+                    ? 'bg-cyan-600 text-white shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                🇦🇪 Dubai Police Oyoon Hub
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2 ml-auto">
+              <span className="text-xs text-muted-foreground font-medium">Default Unit:</span>
+              <select
+                value={dispatchUnit}
+                onChange={(e) => setDispatchUnit(e.target.value)}
+                className="bg-card border border-border text-foreground text-xs rounded-lg px-2.5 py-1 focus:ring-1 focus:ring-primary focus:outline-none"
+              >
+                <option value="GHAITH-PATROL-01">Ghaith AI Smart Cruiser #01 (Dubai)</option>
+                <option value="GHAITH-PATROL-04">Ghaith Highway Interceptor #04 (Dubai)</option>
+                <option value="SKYDOME-DRONE-02">SkyDome Autonomous Drone Pod #02 (Dubai)</option>
+                <option value="PCR-EAGLE-09">PCR Van Eagle-09 (Delhi QRT)</option>
+                <option value="PCR-COMMANDO-04">Special Cell Tactical Cordon #04 (Delhi)</option>
+              </select>
+            </div>
+          </div>
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
@@ -180,11 +239,22 @@ export const RTCCDashboard: React.FC = () => {
             {data?.alerts.map((alert) => (
               <div
                 key={alert.id}
-                className="p-3.5 rounded-lg border border-red-500/20 bg-red-500/5 hover:bg-red-500/10 transition-colors text-xs min-w-0"
+                className={`p-3.5 rounded-lg border transition-colors text-xs min-w-0 ${
+                  alert.hub === 'DUBAI'
+                    ? 'border-cyan-500/30 bg-cyan-950/20 hover:bg-cyan-950/30'
+                    : 'border-red-500/20 bg-red-500/5 hover:bg-red-500/10'
+                }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/20 text-red-300 border border-red-500/30 whitespace-nowrap">
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold border whitespace-nowrap ${
+                      alert.hub === 'DUBAI'
+                        ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+                        : 'bg-red-500/20 text-red-300 border-red-500/30'
+                    }`}>
+                      {alert.hub === 'DUBAI' ? '🇦🇪 OYOON AI' : '🇮🇳 NCR-QRT'}
+                    </span>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-secondary text-foreground border border-border whitespace-nowrap">
                       {alert.severity}
                     </span>
                     <span className="font-semibold text-foreground overflow-hidden text-ellipsis whitespace-nowrap" title={alert.type}>
@@ -199,13 +269,20 @@ export const RTCCDashboard: React.FC = () => {
                 <div className="mt-2 text-muted-foreground overflow-hidden text-ellipsis whitespace-nowrap" title={alert.location}>
                   Location: <span className="text-foreground">{alert.location}</span>
                 </div>
+                {alert.details && (
+                  <div className="mt-1 text-[11px] text-cyan-400/90 font-mono italic">
+                    {alert.details}
+                  </div>
+                )}
                 <div className="mt-2.5 flex items-center justify-between pt-2 border-t border-border/30">
                   <span className="text-[11px] text-muted-foreground">
-                    Confidence: {(alert.confidence * 100).toFixed(0)}%
+                    Confidence: {(alert.confidence * 100).toFixed(1)}%
                   </span>
                   <button
                     onClick={() => handleDispatch(alert.id, alert.location)}
-                    className="flex items-center gap-1.5 px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors"
+                    className={`flex items-center gap-1.5 px-2.5 py-1 text-white rounded text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+                      alert.hub === 'DUBAI' ? 'bg-cyan-600 hover:bg-cyan-700' : 'bg-red-600 hover:bg-red-700'
+                    }`}
                   >
                     <Send className="w-3 h-3" />
                     Dispatch Unit
@@ -328,7 +405,7 @@ export const RTCCDashboard: React.FC = () => {
               </h3>
             </div>
             <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono whitespace-nowrap">
-              Delhi-NCR Grid
+              {selectedHub === 'DUBAI' ? '🇦🇪 Dubai SkyDome Grid' : selectedHub === 'DELHI' ? '🇮🇳 Delhi-NCR Grid' : '🌐 Dual-Jurisdiction Grid'}
             </span>
           </div>
 

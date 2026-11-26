@@ -10,6 +10,8 @@ import {
   ArrowRight,
   ExternalLink,
   Zap,
+  Globe,
+  Crosshair,
 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
@@ -98,6 +100,56 @@ export function PoliceDemoModal({ isOpen, onClose }: PoliceDemoModalProps) {
       actionTarget: '/network-graph',
       actionLabel: 'Explore Interactive Network Graph',
     },
+    {
+      id: 4,
+      title: 'Dubai Oyoon AI Biometrics & SkyDome Autonomous Drone Intercept',
+      badge: 'OYOON AI & DRONE INTERDICTION',
+      icon: <Crosshair className="h-5 w-5 text-amber-400" />,
+      description:
+        'Demonstrates Dubai Police Oyoon AI multi-camera facial recognition vectoring at DXB Airport, dispatching an autonomous Drone-in-a-Box with Ghaith Smart Patrol tactical intercept.',
+      steps: [
+        'Oyoon AI facial biometrics matches Interpol Red Notice fugitive at DXB Terminal 3 (99.4% confidence).',
+        'SkyDome Autonomous Drone-in-a-Box Pod #04 launches in <70s to track suspect convoy on Sheikh Zayed Road.',
+        'Continuous 360° AI video feed synced to Ghaith Smart Patrol onboard 12-plate/s ANPR.',
+        'Automated stinger barrier preemption deployed with court-certified Section 65B forensic audit hash.',
+      ],
+      apiEndpoint: '/rtcc/dispatch',
+      samplePayload: {
+        incident_id: 'OYOON-DXB-901',
+        unit_id: 'GHAITH-PATROL-01',
+        location: 'Dubai Airport T3 / Sheikh Zayed Road Corridor',
+        priority: 'CRITICAL',
+      },
+      actionTarget: '/rtcc',
+      actionLabel: 'Open RTCC Live Command Hub (Dubai)',
+    },
+    {
+      id: 5,
+      title: 'Indo-Dubai Transnational Hawala & Gold Smurfing Interdiction',
+      badge: 'TRANSNATIONAL AML & INTERPOL',
+      icon: <Globe className="h-5 w-5 text-cyan-400" />,
+      description:
+        'Demonstrates cross-border intelligence fusion between Dubai Police AML Section and Enforcement Directorate (ED) / CBI to interdict syndicate bullion smurfing and auto-generate extradition dossiers.',
+      steps: [
+        'FIU-IND & UAE FIU trigger alert on multi-hop shell transfers originating in Deira Gold Souk.',
+        'Neo4j maps 42 synthetic mule accounts transferring funds between Dubai and Mumbai Zaveri Bazaar.',
+        'Real-time ANPR catches courier vehicle DXB-A-9901 meeting air cargo handler at Jebel Ali.',
+        'Generates bilateral Interpol Red Notice dossier under India-UAE Extradition Treaty.',
+      ],
+      apiEndpoint: '/ingest/bank',
+      samplePayload: {
+        sender_name: 'Al-Mirqab Bullion Trading LLC (Dubai)',
+        sender_account: 'ENBD-889102',
+        receiver_name: 'Zaveri Bullion Conduit Pvt Ltd',
+        receiver_account: 'HDFC-771204',
+        amount: 85000000.0,
+        currency: 'AED',
+        suspicious: true,
+        notes: 'Transnational gold smurfing linked to Interpol Red Notice 2024-9912',
+      },
+      actionTarget: '/interpol-sync',
+      actionLabel: 'View Interpol Cross-Border Dossier',
+    },
   ];
 
   const current = scenarios.find((s) => s.id === activeScenario)!;
@@ -121,6 +173,14 @@ export function PoliceDemoModal({ isOpen, onClose }: PoliceDemoModalProps) {
           addLog(`[2/3] Response Received: Postgres ID #${res.data?.postgres_id || '1'} & Neo4j graph nodes linked.`);
         } catch {
           addLog(`[2/3] Live backend offline; demonstrating via client-side simulation store.`);
+        }
+      } else if (current.apiEndpoint.includes('/dispatch')) {
+        addLog(`[2/3] Calling RTCC Tactical Dispatch: POST ${baseURL}${current.apiEndpoint}...`);
+        try {
+          const res = await axios.post(`${baseURL}${current.apiEndpoint}`, current.samplePayload, { timeout: 10000 });
+          addLog(`[2/3] Unit Tasked: ${res.data?.acknowledgement || 'Ghaith Patrol Unit 01 tasking active.'}`);
+        } catch {
+          addLog(`[2/3] Live backend offline; local simulated SkyDome Drone & Ghaith Patrol lock confirmed.`);
         }
       } else {
         addLog(`[2/3] Querying AI Centrality Engine: GET ${baseURL}${current.apiEndpoint}...`);
@@ -153,11 +213,11 @@ export function PoliceDemoModal({ isOpen, onClose }: PoliceDemoModalProps) {
       onClose={onClose}
       size="xl"
       title="CRIMENEXUS — Police Department Command Demo Showcase"
-      description="Interactive scenario runner designed for presentations to Senior Police Officers, DIG/ADGP commanders, and Cyber Crime Cells."
+      description="Interactive scenario runner designed for presentations to Senior Police Officers, DIG/ADGP commanders, Cyber Crime Cells, and Transnational Interdiction Agencies."
     >
       <div className="space-y-5">
         {/* Scenario Selection Tabs */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
           {scenarios.map((sc) => {
             const isCompleted = completedScenarios[sc.id];
             const isSelected = activeScenario === sc.id;

@@ -65,6 +65,39 @@ class InterpolAdapter:
                 "known_locations": ["UAE", "Spain"],
                 "extradition_treaty_active": True,
                 "biometrics_available": ["Facial Vector"]
+            },
+            {
+                "notice_id": "INTERPOL-RED-2024-9912",
+                "notice_type": "RED_NOTICE",
+                "subject_name": "Sourabh Chandrakar",
+                "nationality": "Indian",
+                "issuing_country": "India (CBI / Enforcement Directorate) & UAE (Dubai Police CID)",
+                "charge": "₹6,000 Crore Transnational Mahadev Betting App Syndicate, PMLA Money Laundering & Crypto Escrow Smurfing",
+                "known_locations": ["UAE (Dubai - Emirates Hills)", "Vanuatu"],
+                "extradition_treaty_active": True,
+                "biometrics_available": ["DNA", "10-Print AFIS", "Facial Vector", "Voice Print"]
+            },
+            {
+                "notice_id": "INTERPOL-RED-2024-9913",
+                "notice_type": "RED_NOTICE",
+                "subject_name": "Ravi Uppal",
+                "nationality": "Indian",
+                "issuing_country": "India (CBI / Chhattisgarh Police) & Interpol NCB Abu Dhabi",
+                "charge": "Extortion, Illegal Offshore Betting Rackets, Hawala Routing via Dubai Gold Souk",
+                "known_locations": ["UAE (Dubai - Business Bay)", "Australia"],
+                "extradition_treaty_active": True,
+                "biometrics_available": ["10-Print AFIS", "Facial Vector"]
+            },
+            {
+                "notice_id": "INTERPOL-RED-2023-7721",
+                "notice_type": "RED_NOTICE",
+                "subject_name": "Ramon Abbas alias Hushpuppi",
+                "nationality": "Nigerian",
+                "issuing_country": "United States (FBI) & UAE (Dubai Police Operation Fox Hunt)",
+                "charge": "$435M Transnational Cyber Fraud, BEC Wire Fraud & Money Laundering",
+                "known_locations": ["UAE (Dubai - Palazzo Versace)", "United States"],
+                "extradition_treaty_active": True,
+                "biometrics_available": ["10-Print AFIS", "Facial Vector", "Device IMEI Matrix"]
             }
         ]
 

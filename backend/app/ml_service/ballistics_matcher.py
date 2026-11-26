@@ -1,4 +1,5 @@
 import io
+import os
 import hashlib
 import math
 import logging
@@ -41,12 +42,13 @@ class BallisticsMatcher:
             return
 
         try:
-            # Try loading default pre-trained weights
-            try:
+            # Check local cache first to ensure zero-latency sovereign startup without hanging on downloads
+            cache_path = os.path.expanduser("~/.cache/torch/hub/checkpoints/resnet18-f37072fd.pth")
+            if os.path.exists(cache_path) and os.path.getsize(cache_path) > 40000000:
                 weights = ResNet18_Weights.DEFAULT if ResNet18_Weights is not None else None
                 model = resnet18(weights=weights)
-            except Exception:
-                # If network is airgapped or weights download fails, use architecture with random/cached init
+            else:
+                # If network is airgapped or weights download not cached, initialize model architecture
                 model = resnet18(weights=None)
 
             model.fc = torch.nn.Identity()  # Remove classification head -> 512-dim feature embedding
